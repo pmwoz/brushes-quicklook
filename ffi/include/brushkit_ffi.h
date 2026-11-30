@@ -8,6 +8,11 @@ typedef enum bqk_format {
     BQK_FORMAT_ABR = 0,
     BQK_FORMAT_BRUSH = 1,
     BQK_FORMAT_BRUSHSET = 2,
+    BQK_FORMAT_KPP = 3,
+    BQK_FORMAT_MYB = 4,
+    BQK_FORMAT_BUNDLE = 5,
+    BQK_FORMAT_GBR = 6,
+    BQK_FORMAT_GIH = 7,
 } bqk_format;
 
 typedef struct bqk_preview_set bqk_preview_set;
@@ -21,6 +26,8 @@ typedef struct bqk_entry {
     const char *unavailable_reason; /* NULL when available */
     uint32_t source_width;          /* Original raster size; both 0 when unknown. */
     uint32_t source_height;
+    const uint8_t *thumbnail;       /* PNG bytes of a Krita preset's own thumbnail, a stroke and never the tip; NULL when the entry has none */
+    size_t thumbnail_len;           /* 0 when thumbnail is NULL */
 } bqk_entry;
 
 /* Parses len bytes as format. Tips are downsampled so the larger side is at most max_cell.

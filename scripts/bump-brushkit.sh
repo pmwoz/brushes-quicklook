@@ -37,7 +37,7 @@ if [ -n "$dry_run" ]; then
     printf 'brushkit %s -> %s\n' "$current" "$tag"
     printf 'edit ffi/Cargo.toml tag\n'
     printf 'cargo update -p brushkit-preview (ffi/Cargo.lock)\n'
-    printf 'replace ffi/tests/corpus with upstream fuzz/corpus/preview_*\n'
+    printf 'replace ffi/tests/corpus with upstream fuzz/corpus/preview_* and krita_*\n'
     printf 'run scripts/check-corpus.sh\n'
     printf 'run cargo test\n'
     printf 'print README parser limits\n'
@@ -56,12 +56,12 @@ manifest=$(printf '%s\n' "$metadata" \
 root=$(cargo locate-project --workspace --message-format plain --manifest-path "$manifest")
 upstream=${root%/*}/fuzz/corpus
 
-for dir in "$upstream"/preview_*; do
-    [ -d "$dir" ] || fail "no preview_* corpus in $upstream"
+for dir in "$upstream"/preview_* "$upstream"/krita_*; do
+    [ -d "$dir" ] || fail "no ${dir##*/} corpus in $upstream"
 done
 rm -rf ffi/tests/corpus
 mkdir ffi/tests/corpus
-cp -R "$upstream"/preview_* ffi/tests/corpus/
+cp -R "$upstream"/preview_* "$upstream"/krita_* ffi/tests/corpus/
 
 scripts/check-corpus.sh
 cargo test --manifest-path ffi/Cargo.toml

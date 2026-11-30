@@ -14,9 +14,9 @@ root=$(cargo locate-project --workspace --message-format plain --manifest-path "
 upstream=${root%/*}/fuzz/corpus
 
 status=0
-for dir in "$upstream"/preview_*; do
+for dir in "$upstream"/preview_* "$upstream"/krita_*; do
     if [ ! -d "$dir" ]; then
-        printf 'FAIL no preview_* corpus in %s\n' "$upstream"
+        printf 'FAIL no %s corpus in %s\n' "${dir##*/}" "$upstream"
         exit 1
     fi
     name=${dir##*/}
@@ -30,9 +30,9 @@ done
 for dir in ffi/tests/corpus/*; do
     name=${dir##*/}
     case $name in
-        preview_*) [ -d "$upstream/$name" ] && continue ;;
+        preview_* | krita_*) [ -d "$upstream/$name" ] && continue ;;
     esac
-    printf 'FAIL %s is not a brushkit preview_* corpus\n' "$name"
+    printf 'FAIL %s is not a brushkit preview_* or krita_* corpus\n' "$name"
     status=1
 done
 exit "$status"

@@ -106,7 +106,10 @@ final class PreviewTests: XCTestCase {
 
     func testPartialSourcePairIsUnknown() {
         "Brush".withCString { name in
-            let entry = bqk_entry(name: name, width: 0, height: 0, pixels: nil, unavailable_reason: nil, source_width: 320, source_height: 0)
+            let entry = bqk_entry(
+                name: name, width: 0, height: 0, pixels: nil, unavailable_reason: nil, source_width: 320, source_height: 0,
+                thumbnail: nil, thumbnail_len: 0
+            )
             XCTAssertNil(BrushEntry(copying: entry).sourceDimensions)
         }
     }
