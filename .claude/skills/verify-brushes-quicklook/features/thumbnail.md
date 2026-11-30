@@ -1,10 +1,12 @@
 # Finder thumbnail
 
 Finder icon view and column view show a brush file as a white card. The card holds its
-first brush tips and a format badge: blue `ABR` for Photoshop and orange
-`BRUSH` or `BRUSHSET` for Procreate. Small icons swap the badge for a coloured
-strip. Files with no drawable tip, and files too large or too slow to load,
-show a brush glyph. Unreadable files show a warning glyph.
+first brush tips and a format badge: blue `ABR` for Photoshop, orange
+`BRUSH` or `BRUSHSET` for Procreate, and purple `KPP`, `MYB`, `BUNDLE`, `GBR`
+or `GIH` for Krita. Small icons swap the badge for a coloured strip. A Krita
+preset with no drawable tip shows its own picture. Other files with no drawable
+tip, and files too large or too slow to load, show a brush glyph. Unreadable
+files show a warning glyph.
 
 ## Sub-features
 
@@ -13,6 +15,7 @@ show a brush glyph. Unreadable files show a warning glyph.
 - `thumb-badge` shows the format pill at 64 pt and up. The pill is at least 13 pt tall, so its text is at least 7 pt, and it stays 4 pt from the card's sides.
 - `thumb-small-tip` keeps small tips crisp by never scaling past 2 pt per source pixel, as the preview does.
 - `thumb-strip` replaces the pill with a coloured strip along the bottom edge below 64 pt.
+- `thumb-preset` shows a one-brush Krita file's preset picture, with rounded corners, when it has no drawable tip. A tip always comes first.
 - `thumb-no-tips` shows a brush glyph for a file that parses with no drawable tip, a file above 512 MB, or a file that loads no brush within 5 s.
 - `thumb-unreadable` shows a warning glyph for a damaged file.
 
@@ -41,6 +44,14 @@ Preconditions:
   256 and 48 pt. Both PNGs show the drawable tip, not a glyph. The 48 pt one is
   the check. Below 64 pt the extension asks brushkit for one tip, so a zero-area
   tip in that slot would leave the glyph.
+- **Krita.** Run `bql thumb $F/auto_v2.kpp $F/small_bundle.bundle $F/rgba_gbr.gbr $F/short_hose.gih $F/pen.myb --size 256`.
+  The first four PNGs show the purple badge and a tip: a soft dot for
+  `auto_v2`, a pixel or two for the other seeds. `pen.myb` shows the brush glyph
+  above `MYB`, because a `.myb` read on its own has no picture.
+- **Preset picture.** Run `bql thumb $F/no_tip.kpp $F/linked_v5.kpp --size 256`.
+  Each seed's picture is one pixel, so each PNG shows a dot above the `KPP`
+  badge, not a glyph. A real `.kpp` whose tip is missing shows Krita's picture
+  of the preset with rounded corners.
 - **Grid.** No corpus file has four drawable tips. Run
   `bql thumb "$BQL_REAL_FILES" --size 256` and pick a file with four or more
   drawable tips that load within 5 s. The PNG shows a 2×2 grid in file order.
@@ -55,3 +66,6 @@ Preconditions:
   thumbnail after an install even when `bql thumb` shows the new one. Trust
   `bql thumb` for the extension's output.
 - A generic document icon in the PNG means the extension was not used. Run `bql doctor`.
+- A directory named `*.bundle` is a macOS bundle. It keeps the system's bundle
+  icon, and `bql thumb` skips it because it is not a file. Only a zip file
+  named `*.bundle` is a Krita bundle.

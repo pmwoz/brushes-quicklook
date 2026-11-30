@@ -1,9 +1,10 @@
 # Brushes Quick Look
 
 Brush previews in Finder. A small macOS app that installs two Quick Look
-extensions for Photoshop `.abr` and Procreate `.brush` and `.brushset` files:
-thumbnails in icon view and a space-bar preview showing every brush tip in the
-file, without opening Photoshop or Procreate.
+extensions for Photoshop `.abr`, Procreate `.brush` and `.brushset`, and Krita
+`.kpp`, `.myb`, `.bundle`, `.gbr` and `.gih` files: thumbnails in icon view and
+a space-bar preview showing every brush tip in the file, without opening
+Photoshop, Procreate or Krita.
 
 Status: the space-bar preview shows the brush grid. Finder thumbnails show
 brush tips with a format badge.
@@ -11,13 +12,14 @@ brush tips with a format badge.
 ## What the thumbnail shows
 
 A 2×2 grid of the first four available tips with a format badge, blue for
-Photoshop and orange for Procreate. Fewer than four tips or icons smaller than
-64 points on either side show a single tip. Below 64 points a colour strip
+Photoshop, orange for Procreate and purple for Krita. Fewer than four tips or
+icons smaller than 64 points on either side show a single tip. Below 64 points a colour strip
 along the bottom edge replaces the badge. The badge text is never smaller than
 7 points. Tips are decoded at the icon's pixel size, up to 1024 px, so a 512
 point icon on a Retina display stays sharp. Small tips are not enlarged past 2
 points per source pixel.
-Files with no available tips show a brush glyph. Files above 512 MB, or files
+A Krita preset with no available tip shows its own picture instead.
+Other files with no available tips show a brush glyph. Files above 512 MB, or files
 with no tip loaded within 5 seconds, also show a brush glyph because the
 thumbnail cannot tell whether they are damaged. Files that fail to load for any other reason show a warning glyph.
 
@@ -35,6 +37,10 @@ a single brush shows one large tip instead, which shrinks with the panel.
   usable preview.
 - A "No preview" cell that says why in plain words, never a silently skipped
   brush.
+- A Krita preset with no drawable tip, such as a deform or MyPaint preset or
+  one whose tip is missing from the file, shows the picture Krita stores for
+  the preset, captioned "Preset thumbnail", instead of a "No preview" cell. The
+  picture shows a stroke, not the tip.
 - A file that takes longer than 10 seconds shows the brushes loaded by then.
   A line under the grid counts the brushes that were not loaded, and the
   header counts them as brushes without preview. A file with no brush loaded
@@ -66,7 +72,10 @@ Format parsing lives in `brushkit`. Parsing bugs go there.
 
 Known limits inherited from the parser: some Photoshop tip kinds are not yet
 supported and show as unavailable, and Procreate brushes without their own
-`Shape.png` have no preview. The parser returns at most 256 MiB of tip bitmaps
+`Shape.png` have no preview. A `.kpp` saved outside a bundle often links a tip
+that only Krita ships, and Krita's SVG, Photoshop and text tips are not drawn.
+Such presets show their own picture. A `.myb` read on its own has no picture,
+so it gets a "No preview" cell and a brush glyph in Finder. The parser returns at most 256 MiB of tip bitmaps
 for one preview. That fits at least 4,096 tips at the preview's maximum tip
 size of 256 × 256 px, and more when tips are smaller. Once a tip does not fit,
 that brush and every later brush whose tip needs decoding get a "No preview"
@@ -144,9 +153,12 @@ they are under System Settings > Privacy & Security > Extensions > Quick Look.
   extension and renders a 441-brush `.abr` in under 300 ms. Peak memory for
   that file was 577 MB because tips were decoded at full size; the preview
   crate decodes to the cell size instead.
-- **The host app imports the UTTypes.** Without it, `.abr`, `.brush` and
-  `.brushset` resolve to dynamic UTIs and Quick Look never routes them to the
-  extension. The exact declarations are in issue #1.
+- **The host app imports the UTTypes.** Without it, the brush extensions
+  resolve to dynamic UTIs and Quick Look never routes them to the extension.
+  The exact declarations are in issue #1 and, for the Krita formats, in
+  `project.yml`. macOS also uses `.bundle` for bundle directories. The Krita
+  type conforms to `public.data`, so a zip file named `.bundle` gets it and a
+  directory keeps the system's bundle type and icon.
 - **Errors show inside the preview.** A file that cannot be previewed shows an error
   view inside the preview with a plain message. For a damaged file the
   parser's text is under Details. No blank window, no crash.

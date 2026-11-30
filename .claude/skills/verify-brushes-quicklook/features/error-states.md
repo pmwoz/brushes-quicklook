@@ -30,10 +30,14 @@ Preconditions:
   `bad_shapes` reads `2 brushes` with `all without preview` below, and its cells say
   "This brush has no shape image." and "This brush’s shape image is damaged.".
   `zero_area_tip` reads `2 brushes` with `1 without preview` below, and has one "This brush’s shape image is damaged." cell.
+- **Krita preset without a picture.** Run `bql preview $F/pen.myb`. The
+  single-brush layout shows the dashed well with "This brush paints without a
+  tip shape." and the name `pen`, taken from the file because a `.myb` stores
+  none.
 - **Single-brush cell.** Run `bql preview $F/missing_shape.brush $F/oversized_png.brush $F/deep_archive.brush $F/corrupt_shape.brush`.
   Each PNG shows the large dashed well with the reason, for example "The shape
   image is 60000 × 60000 px, too large to preview."
-- **Damaged file.** Run `bql preview $F/v2_rle_overflow.abr $F/deep_metadata.brushset`.
+- **Damaged file.** Run `bql preview $F/v2_rle_overflow.abr $F/deep_metadata.brushset $F/unsupported_version.kpp $F/no_manifest.bundle`.
   Each PNG shows the triangle, "This file can’t be previewed", "The file looks
   damaged or incomplete." and a collapsed "Details".
 - **Too large.** Create a sparse file with `mkfile -n 600m build.noindex/verify/fixtures/too_large.abr`,

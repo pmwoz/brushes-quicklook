@@ -1,7 +1,8 @@
 # Host app
 
-`BrushesQuickLook.app` carries the two extensions and imports the `.abr`,
-`.brush` and `.brushset` types. Opening it shows a setup window that says what
+`BrushesQuickLook.app` carries the two extensions and imports a type for each
+brush extension: `.abr`, `.brush`, `.brushset`, `.kpp`, `.myb`, `.bundle`,
+`.gbr` and `.gih`. Opening it shows a setup window that says what
 the app does, explains the one setup step and has a button that opens the Quick
 Look extensions in System Settings. The app also opens brush files and shows
 the same grid, single-brush layout and error view as the space-bar preview.
@@ -105,8 +106,8 @@ Preconditions:
   a few MB, not 600 MB, because the document reads nothing itself. `bql cleanup`
   deletes the file with the rest of the fixtures.
 - **Types.** Run the `bql thumb` recipes from [thumbnail.md](./thumbnail.md) and
-  the `bql preview` recipes from [preview.md](./preview.md) across `.abr`,
-  `.brush` and `.brushset` files. A card with a badge or strip instead of a
+  the `bql preview` recipes from [preview.md](./preview.md) across every
+  brush extension. A card with a badge or strip instead of a
   generic icon, and a preview result with `extension.binary`, prove Quick Look
   resolved each type to both extensions.
 - **Proof.** The install JSON, the doctor JSON, the `bql app` JSON, and the
