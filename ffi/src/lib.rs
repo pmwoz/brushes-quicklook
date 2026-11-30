@@ -65,6 +65,7 @@ fn reason_text(reason: UnavailableReason) -> String {
         UnavailableReason::OverBudget => {
             "This file has too many brushes to preview them all.".to_owned()
         }
+        UnavailableReason::NoTipShape { .. } => "This brush paints without a tip shape.".to_owned(),
     }
 }
 
@@ -482,6 +483,7 @@ mod tests {
                 height: 2,
                 data: vec![0; 3],
             }),
+            thumbnail: None,
         });
         assert_eq!(entry.source_dimensions, SourceDimensions::new(800, 600));
         assert!(entry.tip.is_none());
@@ -523,9 +525,15 @@ mod tests {
             (computed(""), "This is a computed tip with no stored image."),
             (
                 UnavailableReason::MissingTip {
-                    uuid: "0f1e2d3c".to_owned(),
+                    id: "0f1e2d3c".to_owned(),
                 },
                 "This brush’s shape image is missing from the file.",
+            ),
+            (
+                UnavailableReason::NoTipShape {
+                    paintop: "deformbrush".to_owned(),
+                },
+                "This brush paints without a tip shape.",
             ),
             (
                 UnavailableReason::TooLarge {
