@@ -37,8 +37,48 @@ final class ThumbnailTests: XCTestCase {
     func testTipsAreDecodedAtTheRequestedPixelSizeUpTo1024() {
         for (points, expected) in [(512, 1024), (128, 256), (16, 32), (1024, 1024)] {
             let size = CGSize(width: points, height: points)
-            XCTAssertEqual(LoadBudget.thumbnail(maximumSize: size, scale: 2, tips: 4).cell, expected, "\(points) pt at 2x")
+            XCTAssertEqual(LoadBudget.thumbnail(.abr, maximumSize: size, scale: 2, tips: 4).cell, expected, "\(points) pt at 2x")
         }
+    }
+
+    func testOnlyASetDecodesJustItsFirstAvailableTips() {
+        for format in BrushFormat.allCases {
+            let entries = LoadBudget.thumbnail(format, maximumSize: size, scale: 2, tips: 4).entries
+            switch (format.holdsOneBrush, entries) {
+            case (true, .all(nil)), (false, .firstAvailable(4)): break
+            default: XCTFail("\(format) has budget \(entries)")
+            }
+        }
+    }
+
+    func testAFileWithoutADrawableTipShowsTheFirstPresetPicture() throws {
+        let first = try picture(red: 255), second = try picture(red: 128)
+        let presets: [BrushTip] = [unavailable, .unavailable(reason: "No tip shape", preset: first), .unavailable(reason: "No tip shape", preset: second)]
+        guard case let .preset(image) = BrushThumbnail(format: .bundle, tips: presets, size: size).layout else {
+            return XCTFail("Expected the preset's picture")
+        }
+        XCTAssertTrue(image === first)
+        guard case .single = BrushThumbnail(format: .bundle, tips: presets + [tip(1)], size: size).layout else {
+            return XCTFail("A drawable tip comes before a preset's picture")
+        }
+    }
+
+    func testLoadKritaPresetWithoutATipShowsItsPictureAndMyPaintPresetAGlyph() throws {
+        let kpp = try copyFixture("no_tip", extension: "kpp")
+        let myb = try copyFixture("pen", extension: "myb")
+        defer { [kpp, myb].forEach { try? FileManager.default.removeItem(at: $0) } }
+        guard case .preset = try BrushThumbnail.load(kpp, maximumSize: size, scale: 2).layout else {
+            return XCTFail("Expected the preset's picture")
+        }
+        guard case .empty(.noTips) = try BrushThumbnail.load(myb, maximumSize: size, scale: 2).layout else {
+            return XCTFail("A .myb read on its own has no picture")
+        }
+    }
+
+    func testPresetPictureDrawsInItsOwnColoursOnTheCard() throws {
+        let thumbnail = BrushThumbnail(format: .kpp, tips: [.unavailable(reason: "No tip shape", preset: try picture(red: 255))], size: size)
+        let context = try draw(thumbnail, pixels: 128)
+        XCTAssertEqual(try pixel(context, x: 64, y: 75), [255, 0, 0, 255])
     }
 
     func testGridUsesFirstFourUsableTipsInOrderAt64Points() throws {
@@ -121,7 +161,7 @@ final class ThumbnailTests: XCTestCase {
     }
 
     func testPillIsFilledWithTheFormatColourAt128Points() throws {
-        for (format, expected) in [(BrushFormat.abr, [47, 111, 237, 255]), (.brushset, [199, 77, 20, 255])] {
+        for (format, expected) in [(BrushFormat.abr, [47, 111, 237, 255]), (.brushset, [199, 77, 20, 255]), (.bundle, [117, 61, 184, 255])] {
             let context = try draw(BrushThumbnail(format: format, tips: [], size: size), pixels: 128)
             for (actual, expected) in zip(try pixel(context, x: 64, y: 15), expected) {
                 XCTAssertEqual(Int(actual), expected, accuracy: 1, "\(format)")
@@ -163,7 +203,7 @@ final class ThumbnailTests: XCTestCase {
             }
             return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
         }
-        for format in [BrushFormat.abr, .brush, .brushset] {
+        for format in BrushFormat.allCases {
             XCTAssertGreaterThanOrEqual(1.05 / (try luminance(format.style.color) + 0.05), 4.5, "\(format)")
         }
     }
@@ -222,6 +262,18 @@ final class ThumbnailTests: XCTestCase {
 
     private func tip(_ coverage: UInt8, side: Int = 1) -> BrushTip {
         .available(width: side, height: side, pixels: Data(repeating: coverage, count: side * side))
+    }
+
+    /// A 4×4 opaque sRGB picture, as a Krita preset's thumbnail decodes.
+    private func picture(red: UInt8) throws -> CGImage {
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+        let context = try XCTUnwrap(CGContext(
+            data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 16,
+            space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.setFillColor(CGColor(srgbRed: CGFloat(red) / 255, green: 0, blue: 0, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+        return try XCTUnwrap(context.makeImage())
     }
 
     private func pixels(_ image: CGImage) throws -> Data {

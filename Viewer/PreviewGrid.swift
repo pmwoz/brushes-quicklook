@@ -12,7 +12,11 @@ struct PreviewGrid: View {
         self.fileName = fileName
         self.format = format
         setName = set.name
-        cells = set.entries.map(BrushPreviewCell.init)
+        // A MyPaint preset stores no name, and Krita names it after its file. So does a one-brush file here.
+        let fileStem = (fileName as NSString).deletingPathExtension
+        cells = set.entries.map { entry in
+            BrushPreviewCell(entry: entry, name: entry.name.isEmpty && format.holdsOneBrush ? fileStem : entry.name)
+        }
         notReached = set.notReached
     }
 
@@ -54,7 +58,7 @@ struct PreviewGrid: View {
         let header = Self.header(
             fileName: fileName, setName: setName,
             brushes: cells.count + notReached,
-            unavailable: cells.filter { $0.image == nil }.count + notReached
+            unavailable: cells.filter { $0.image == nil && $0.presetImage == nil }.count + notReached
         )
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
@@ -153,14 +157,18 @@ struct BrushPreviewCell: View {
     let sourceDimensions: BrushSourceDimensions?
     let unavailableReason: String
     let image: CGImage?
+    /// A Krita preset's own picture, shown in place of a tip it does not have.
+    let presetImage: CGImage?
 
-    init(entry: BrushEntry) {
-        name = entry.name
+    init(entry: BrushEntry, name: String) {
+        self.name = name
         sourceDimensions = entry.sourceDimensions
-        if case let .unavailable(reason) = entry.tip {
+        if case let .unavailable(reason, preset) = entry.tip {
             unavailableReason = reason
+            presetImage = preset
         } else {
             unavailableReason = "This tip could not be drawn."
+            presetImage = nil
         }
         image = BrushTipImage.make(from: entry.tip)
     }
@@ -181,11 +189,23 @@ struct BrushPreviewCell: View {
                 .padding(.top, 2)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name), \(dimensionsText)\(image == nil ? ", No preview, \(unavailableReason)" : "")")
+        .accessibilityLabel(accessibilityText)
+    }
+
+    private var accessibilityText: String {
+        if image != nil {
+            "\(name), \(dimensionsText)"
+        } else if presetImage != nil {
+            "\(name), \(dimensionsText), \(unavailableReason)"
+        } else {
+            "\(name), \(dimensionsText), No preview, \(unavailableReason)"
+        }
     }
 
     var dimensionsText: String {
-        if let dimensions = sourceDimensions {
+        if image == nil, presetImage != nil {
+            "Preset thumbnail"
+        } else if let dimensions = sourceDimensions {
             "\(dimensions.width) × \(dimensions.height) px"
         } else {
             "Size unknown"
@@ -215,6 +235,20 @@ private struct TipWell: View {
                 .padding(tipPadding)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.primary.opacity(0.06), in: shape)
+        } else if let preset = cell.presetImage {
+            Image(decorative: preset, scale: 1)
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fit)
+                .frame(
+                    maxWidth: CGFloat(preset.width) * BrushTipImage.maxPointsPerSourcePixel,
+                    maxHeight: CGFloat(preset.height) * BrushTipImage.maxPointsPerSourcePixel
+                )
+                .clipShape(RoundedRectangle(cornerRadius: cornerRadius * 0.75, style: .continuous))
+                .padding(tipPadding)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.primary.opacity(0.06), in: shape)
+                .help(cell.unavailableReason)
         } else {
             VStack(spacing: 4) {
                 Image(systemName: "paintbrush.pointed")

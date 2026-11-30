@@ -40,8 +40,11 @@ FIXTURES = WORK / "fixtures"
 EVIDENCE = WORK / "evidence"
 STATE = WORK / "state.json"
 CORPUS = REPO / "ffi/tests/corpus"
-CORPUS_EXTENSIONS = {"preview_abr": "abr", "preview_brush": "brush", "preview_brushset": "brushset"}
-BRUSH_EXTENSIONS = {"abr", "brush", "brushset"}
+# brushkit's krita_gimp fuzz target reads every seed as both a .gbr and a .gih.
+CORPUS_EXTENSIONS = {"preview_abr": ["abr"], "preview_brush": ["brush"], "preview_brushset": ["brushset"],
+                     "krita_kpp": ["kpp"], "krita_myb": ["myb"], "krita_bundle": ["bundle"],
+                     "krita_gimp": ["gbr", "gih"]}
+BRUSH_EXTENSIONS = {"abr", "brush", "brushset", "kpp", "myb", "bundle", "gbr", "gih"}
 REAL_FILES_ENV = "BQL_REAL_FILES"
 CRASH_DIR = Path.home() / "Library/Logs/DiagnosticReports"
 CRASH_WAIT_CAP = 120
@@ -271,7 +274,7 @@ def brush_files(paths):
         candidates = sorted(path.iterdir()) if path.is_dir() else [path]
         files += [p.absolute() for p in candidates if p.is_file() and p.suffix[1:].lower() in BRUSH_EXTENSIONS]
     if not files:
-        raise Fail(f"No .abr, .brush or .brushset files in {', '.join(map(str, paths))}",
+        raise Fail(f"No brush files ({', '.join(f'.{e}' for e in sorted(BRUSH_EXTENSIONS))}) in {', '.join(map(str, paths))}",
                    "Quick Look routes files to the extensions by extension. Run `bql fixtures` for named copies.")
     return files
 
@@ -778,7 +781,7 @@ UTTYPES = sorted(f"{BUNDLE_ID}.{extension}" for extension in BRUSH_EXTENSIONS)
 MANIFEST = "PrivacyInfo.xcprivacy"
 MANIFEST_FIX = f"Edit {MANIFEST} at the repository root. project.yml copies it into the app and both extensions."
 INFO_FIX = "Set it in the BrushesQuickLook target's info properties in project.yml."
-TYPES_FIX = "List all three brush types in the target's info properties in project.yml."
+TYPES_FIX = "List every brush type in the target's info properties in project.yml."
 ICON_FIX = "Keep the AppIcon set in App/Assets.xcassets. Xcode compiles it into AppIcon.icns and CFBundleIconName."
 APP_INFO = {
     "CFBundleIconName": ("AppIcon", ICON_FIX),
@@ -1216,13 +1219,14 @@ def cmd_fixtures(args):
     shutil.rmtree(corpus_dir, ignore_errors=True)
     corpus_dir.mkdir(parents=True)
     copied = []
-    for folder, extension in CORPUS_EXTENSIONS.items():
+    for folder, extensions in CORPUS_EXTENSIONS.items():
         for source in sorted((CORPUS / folder).iterdir()):
-            target = corpus_dir / f"{source.name}.{extension}"
-            if target.exists():
-                raise Fail(f"Two corpus files map to {target.name}", "Rename one of them in bql's corpus copy.")
-            shutil.copyfile(source, target)
-            copied.append(str(target))
+            for extension in extensions:
+                target = corpus_dir / f"{source.name}.{extension}"
+                if target.exists():
+                    raise Fail(f"Two corpus files map to {target.name}", "Rename one of them in bql's corpus copy.")
+                shutil.copyfile(source, target)
+                copied.append(str(target))
     real_dir = os.environ.get(REAL_FILES_ENV)
     real = []
     if real_dir:

@@ -1,9 +1,9 @@
 # Working in this repository
 
 Brushes Quick Look is a macOS app that ships two Quick Look extensions for
-brush files: Finder thumbnails and the space-bar preview for Photoshop `.abr`
-and Procreate `.brush` and `.brushset`. Read `README.md` first for scope,
-architecture and build steps.
+brush files: Finder thumbnails and the space-bar preview for Photoshop `.abr`,
+Procreate `.brush` and `.brushset`, and Krita `.kpp`, `.myb`, `.bundle`, `.gbr`
+and `.gih`. Read `README.md` first for scope, architecture and build steps.
 
 ## Process
 

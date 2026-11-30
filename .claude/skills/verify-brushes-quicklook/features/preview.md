@@ -11,7 +11,8 @@ below it, then a grid of tip cells with the brush name and source size.
 - `preview-grid` shows an adaptive grid of cells that gains columns as the panel widens.
 - `preview-header-named` uses the set name as the title when it differs from the file name without its extension, with the count below.
 - `preview-header-count` uses the count as the title when the set has no name of its own or its name equals the file name. The line below appears only when a brush has no preview.
-- `preview-format-chip` shows the format as a chip, `ABR`, `BRUSH` or `BRUSHSET`, in the header and in the single-brush layout. The chip's tooltip is the format name.
+- `preview-format-chip` shows the format as a chip, `ABR`, `BRUSH`, `BRUSHSET`, `KPP`, `MYB`, `BUNDLE`, `GBR` or `GIH`, in the header and in the single-brush layout. The chip's tooltip is the format name.
+- `preview-preset-picture` shows a Krita preset's own picture in the well, captioned `Preset thumbnail`, when the preset has no drawable tip. Such a cell does not count as without preview. Hovering the well shows why there is no tip.
 - `preview-single` shows one large tip with the format chip, the name and the size for a one-brush file. The tip well is at most 380 pt and shrinks with the panel, and the tip and the text are centred as one group.
 - `preview-set-line` adds `Set: <name>` below the size when a one-brush set has a name that differs from the brush name.
 - `preview-size` shows `W × H px` when the source size is known and `Size unknown` otherwise.
@@ -39,6 +40,14 @@ Preconditions:
   shows one large tip well with the format chip, the name and `16 × 8 px` beside it.
 - **Size unknown.** Run `bql preview $F/missing_shape.brush`. The single-brush
   layout shows the dashed well and `Size unknown` beside it.
+- **Krita bundle.** Run `bql preview $F/small_bundle.bundle`. The PNG shows the
+  `BUNDLE` chip, the title `Seed`, the line `3 brushes`, two tip cells `Linked`
+  and `Auto`, and a `Pen` cell with the preset's one-pixel picture captioned
+  `Preset thumbnail`.
+- **Krita preset.** Run `bql preview $F/no_tip.kpp $F/auto_v2.kpp $F/short_hose.gih`.
+  Each shows the single-brush layout. `no_tip` is the preset `Deform`, with its
+  one-pixel picture in the well and `Preset thumbnail` beside it. `auto_v2` and
+  `short_hose` show a tip and its size.
 - **Small tip.** Run `bql preview $F/small_tip.abr`. The `4 × 4 px` tip stays a
   small square in the large well. It is not stretched to fill it.
 - **Finder path.** Run `bql finder $F/ordered_set.brushset`. The PNG is Finder's

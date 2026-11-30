@@ -23,7 +23,7 @@ final class PreviewTests: XCTestCase {
         guard case .unavailable = missing.tip else { return XCTFail("Expected a placeholder") }
         let large = try XCTUnwrap(loadFixture("oversized_png").entries.first)
         XCTAssertEqual(large.sourceDimensions, BrushSourceDimensions(width: 60000, height: 60000))
-        guard case let .unavailable(reason) = large.tip else { return XCTFail("Expected a placeholder") }
+        guard case let .unavailable(reason, _) = large.tip else { return XCTFail("Expected a placeholder") }
         XCTAssertTrue(reason.contains("too large"))
     }
 
@@ -53,17 +53,90 @@ final class PreviewTests: XCTestCase {
         }
     }
 
-    func testABrushIsDecodedOnceAtTheSizeASetDecodesItsSingleBrushAgainAt() {
-        let brush = LoadBudget.preview(.brush)
-        guard case .all(nil) = brush.entries else { return XCTFail("Expected one decode for a .brush") }
-        for format in [BrushFormat.abr, .brushset] {
-            let set = LoadBudget.preview(format)
-            guard case .all(let singleBrushCell?) = set.entries else {
-                return XCTFail("Expected a second decode for a one-brush \(format)")
+    func testAOneBrushFormatIsDecodedOnceAtTheSizeASetDecodesItsSingleBrushAgainAt() {
+        let oneBrush = BrushFormat.allCases.filter(\.holdsOneBrush)
+        XCTAssertEqual(oneBrush, [.brush, .kpp, .myb, .gbr, .gih])
+        let setCell = LoadBudget.preview(.abr).entries
+        for format in BrushFormat.allCases {
+            let budget = LoadBudget.preview(format)
+            switch (format.holdsOneBrush, budget.entries) {
+            case (true, .all(nil)):
+                guard case .all(let singleBrushCell?) = setCell else { return XCTFail("Expected a second decode for a one-brush set") }
+                XCTAssertEqual(budget.cell, singleBrushCell, "\(format)")
+            case (false, .all(let singleBrushCell?)):
+                XCTAssertLessThan(budget.cell, singleBrushCell, "\(format)")
+            default:
+                XCTFail("\(format) has budget \(budget.entries)")
             }
-            XCTAssertLessThan(set.cell, singleBrushCell, "\(format)")
-            XCTAssertEqual(brush.cell, singleBrushCell, "\(format)")
         }
+    }
+
+    @MainActor
+    func testKritaPresetWithoutATipShowsItsOwnPictureAndCountsAsPreviewed() throws {
+        let file = try copyFixture("no_tip", extension: "kpp")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let set = try BrushPreviewSet.load(file, budget: .preview(.kpp))
+        let entry = try XCTUnwrap(set.entries.first)
+        guard case let .unavailable(reason, preset?) = entry.tip else { return XCTFail("Expected the preset's picture, got \(entry.tip)") }
+        XCTAssertEqual(reason, "This brush paints without a tip shape.")
+        XCTAssertFalse(preset.isMask)
+        XCTAssertEqual([preset.width, preset.height], [1, 1])
+
+        let grid = PreviewGrid(fileName: file.lastPathComponent, format: .kpp, set: set)
+        let cell = try XCTUnwrap(grid.cells.first)
+        XCTAssertNil(cell.image)
+        XCTAssertNotNil(cell.presetImage)
+        XCTAssertEqual(cell.dimensionsText, "Preset thumbnail")
+    }
+
+    @MainActor
+    func testBundleListsItsPresetsWithTipsAndAMyPaintPicture() throws {
+        let file = try copyFixture("small_bundle", extension: "bundle")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let set = try BrushPreviewSet.load(file, budget: .preview(.bundle))
+        XCTAssertEqual(set.name, "Seed")
+        XCTAssertEqual(set.entries.map(\.name), ["Linked", "Auto", "Pen"])
+        let grid = PreviewGrid(fileName: file.lastPathComponent, format: .bundle, set: set)
+        XCTAssertEqual(grid.cells.map { $0.image != nil }, [true, true, false])
+        XCTAssertEqual(grid.cells.map { $0.presetImage != nil }, [false, false, true])
+        XCTAssertEqual(grid.cells.map(\.dimensionsText).last, "Preset thumbnail")
+    }
+
+    @MainActor
+    func testMyPaintPresetWithoutAPictureIsANoPreviewCellNamedAfterItsFile() throws {
+        let file = try copyFixture("pen", extension: "myb")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let set = try BrushPreviewSet.load(file, budget: .preview(.myb))
+        XCTAssertEqual(set.entries.map(\.name), [""])
+        let grid = PreviewGrid(fileName: "Ink Pen.myb", format: .myb, set: set)
+        let cell = try XCTUnwrap(grid.cells.first)
+        XCTAssertEqual(cell.name, "Ink Pen")
+        XCTAssertNil(cell.image)
+        XCTAssertNil(cell.presetImage)
+        XCTAssertEqual(cell.unavailableReason, "This brush paints without a tip shape.")
+        XCTAssertEqual(cell.dimensionsText, "Size unknown")
+    }
+
+    func testPresetImageDecodesOnlyABoundedPNGAndNeverEnlargesIt() throws {
+        XCTAssertNil(PresetImage.make(png: Data("not a png".utf8), maxPixelSize: 64))
+        XCTAssertNil(PresetImage.make(png: try png(width: PresetImage.maxSourceSide + 1, height: 1), maxPixelSize: 64))
+        let small = try XCTUnwrap(PresetImage.make(png: try png(width: 3, height: 2), maxPixelSize: 1024))
+        XCTAssertEqual([small.width, small.height], [3, 2])
+        let large = try XCTUnwrap(PresetImage.make(png: try png(width: 64, height: 32), maxPixelSize: 16))
+        XCTAssertEqual([large.width, large.height], [16, 8])
+    }
+
+    private func png(width: Int, height: Int) throws -> Data {
+        let context = try XCTUnwrap(CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        let image = try XCTUnwrap(context.makeImage())
+        let data = NSMutableData()
+        let destination = try XCTUnwrap(CGImageDestinationCreateWithData(data, "public.png" as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, image, nil)
+        XCTAssertTrue(CGImageDestinationFinalize(destination))
+        return data as Data
     }
 
     func testLoadWithNoBrushBuiltByTheTimeLimitThrowsTimedOut() throws {
@@ -106,8 +179,11 @@ final class PreviewTests: XCTestCase {
 
     func testPartialSourcePairIsUnknown() {
         "Brush".withCString { name in
-            let entry = bqk_entry(name: name, width: 0, height: 0, pixels: nil, unavailable_reason: nil, source_width: 320, source_height: 0)
-            XCTAssertNil(BrushEntry(copying: entry).sourceDimensions)
+            let entry = bqk_entry(
+                name: name, width: 0, height: 0, pixels: nil, unavailable_reason: nil, source_width: 320, source_height: 0,
+                thumbnail: nil, thumbnail_len: 0
+            )
+            XCTAssertNil(BrushEntry(copying: entry, preset: nil).sourceDimensions)
         }
     }
 

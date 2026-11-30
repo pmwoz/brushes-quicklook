@@ -27,6 +27,11 @@
 				<string>pl.esdesign.brushesquicklook.abr</string>
 				<string>pl.esdesign.brushesquicklook.brushset</string>
 				<string>pl.esdesign.brushesquicklook.brush</string>
+				<string>pl.esdesign.brushesquicklook.kpp</string>
+				<string>pl.esdesign.brushesquicklook.myb</string>
+				<string>pl.esdesign.brushesquicklook.bundle</string>
+				<string>pl.esdesign.brushesquicklook.gbr</string>
+				<string>pl.esdesign.brushesquicklook.gih</string>
 			</array>
 			<key>QLThumbnailMinimumDimension</key>
 			<integer>0</integer>

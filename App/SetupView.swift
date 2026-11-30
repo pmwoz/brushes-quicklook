@@ -27,7 +27,7 @@ struct SetupView: View {
                 .accessibilityHidden(true)
             Text("Brushes Quick Look")
                 .font(.title2.weight(.semibold))
-            Text("Finder thumbnails and space-bar previews for Photoshop .abr and Procreate .brush and .brushset files.")
+            Text("Finder thumbnails and space-bar previews for Photoshop .abr, Procreate .brush and .brushset, and Krita .kpp, .myb, .bundle, .gbr and .gih files.")
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .lineSpacing(2)

@@ -15,6 +15,11 @@ use std::time::{Duration, Instant};
 pub const BQK_FORMAT_ABR: c_uint = 0;
 pub const BQK_FORMAT_BRUSH: c_uint = 1;
 pub const BQK_FORMAT_BRUSHSET: c_uint = 2;
+pub const BQK_FORMAT_KPP: c_uint = 3;
+pub const BQK_FORMAT_MYB: c_uint = 4;
+pub const BQK_FORMAT_BUNDLE: c_uint = 5;
+pub const BQK_FORMAT_GBR: c_uint = 6;
+pub const BQK_FORMAT_GIH: c_uint = 7;
 
 pub struct PreviewSet {
     name: Option<CString>,
@@ -27,6 +32,7 @@ struct Entry {
     tip: Option<GrayscaleBitmap>,
     reason: Option<CString>,
     source_dimensions: Option<SourceDimensions>,
+    thumbnail: Option<Vec<u8>>,
 }
 
 #[repr(C)]
@@ -38,6 +44,8 @@ pub struct CEntry {
     unavailable_reason: *const c_char,
     source_width: u32,
     source_height: u32,
+    thumbnail: *const u8,
+    thumbnail_len: usize,
 }
 
 fn c_string(value: String) -> CString {
@@ -49,11 +57,16 @@ const DAMAGED_SHAPE_IMAGE: &str = "This brush’s shape image is damaged.";
 fn reason_text(reason: UnavailableReason) -> String {
     match reason {
         UnavailableReason::NoShapePng => "This brush has no shape image.".to_owned(),
-        UnavailableReason::UnsupportedTipKind(kind) => match tip_kind_label(&kind) {
-            Some(label) => {
-                format!("{label} is a computed tip with no stored image.")
-            }
-            None => "This is a computed tip with no stored image.".to_owned(),
+        UnavailableReason::UnsupportedTipKind(kind) => match kind.as_str() {
+            "svg_brush" => "This brush’s SVG tip can’t be previewed.".to_owned(),
+            "abr_brush" => "This brush’s Photoshop tip can’t be previewed.".to_owned(),
+            "kis_text_brush" => "This brush’s text tip can’t be previewed.".to_owned(),
+            // Krita names its tip types in snake case, `.abr` in camel case or with spaces.
+            kind if kind.contains('_') => "This brush’s tip type can’t be previewed.".to_owned(),
+            kind => match tip_kind_label(kind) {
+                Some(label) => format!("{label} is a computed tip with no stored image."),
+                None => "This is a computed tip with no stored image.".to_owned(),
+            },
         },
         UnavailableReason::Corrupt(_) => DAMAGED_SHAPE_IMAGE.to_owned(),
         UnavailableReason::MissingTip { .. } => {
@@ -65,6 +78,7 @@ fn reason_text(reason: UnavailableReason) -> String {
         UnavailableReason::OverBudget => {
             "This file has too many brushes to preview them all.".to_owned()
         }
+        UnavailableReason::NoTipShape { .. } => "This brush paints without a tip shape.".to_owned(),
     }
 }
 
@@ -113,6 +127,7 @@ fn convert_entry(entry: PreviewEntry) -> Entry {
         source_dimensions: entry.source_dimensions,
         tip,
         reason,
+        thumbnail: entry.thumbnail.filter(|png| !png.is_empty()),
     }
 }
 
@@ -180,6 +195,11 @@ unsafe fn preview(
             BQK_FORMAT_ABR => Format::Abr,
             BQK_FORMAT_BRUSH => Format::Brush,
             BQK_FORMAT_BRUSHSET => Format::Brushset,
+            BQK_FORMAT_KPP => Format::Kpp,
+            BQK_FORMAT_MYB => Format::Myb,
+            BQK_FORMAT_BUNDLE => Format::Bundle,
+            BQK_FORMAT_GBR => Format::Gbr,
+            BQK_FORMAT_GIH => Format::Gih,
             _ => return Err(format!("unknown brush format: {format}")),
         };
         let opts = PreviewOptions { max_cell };
@@ -230,6 +250,10 @@ pub unsafe extern "C" fn bqk_preview_set_entry(set: *const PreviewSet, index: us
     let (width, height, pixels) = entry.tip.as_ref().map_or((0, 0, ptr::null()), |tip| {
         (tip.width, tip.height, tip.data.as_ptr())
     });
+    let (thumbnail, thumbnail_len) = entry
+        .thumbnail
+        .as_ref()
+        .map_or((ptr::null(), 0), |png| (png.as_ptr(), png.len()));
     CEntry {
         name: entry.name.as_ptr(),
         source_width: entry.source_dimensions.map_or(0, SourceDimensions::width),
@@ -241,6 +265,8 @@ pub unsafe extern "C" fn bqk_preview_set_entry(set: *const PreviewSet, index: us
             .reason
             .as_ref()
             .map_or(ptr::null(), |reason| reason.as_ptr()),
+        thumbnail,
+        thumbnail_len,
     }
 }
 
@@ -264,6 +290,16 @@ mod tests {
     use std::ffi::CStr;
 
     const NO_STOP: u32 = u32::MAX;
+    const FORMATS: [c_uint; 8] = [
+        BQK_FORMAT_ABR,
+        BQK_FORMAT_BRUSH,
+        BQK_FORMAT_BRUSHSET,
+        BQK_FORMAT_KPP,
+        BQK_FORMAT_MYB,
+        BQK_FORMAT_BUNDLE,
+        BQK_FORMAT_GBR,
+        BQK_FORMAT_GIH,
+    ];
 
     unsafe fn call(
         bytes: &[u8],
@@ -297,16 +333,21 @@ mod tests {
             if !directory.is_dir() {
                 continue;
             }
-            let format = match directory.file_name().unwrap().to_str().unwrap() {
-                "preview_abr" => BQK_FORMAT_ABR,
-                "preview_brush" => BQK_FORMAT_BRUSH,
-                "preview_brushset" => BQK_FORMAT_BRUSHSET,
+            let formats: &[c_uint] = match directory.file_name().unwrap().to_str().unwrap() {
+                "preview_abr" => &[BQK_FORMAT_ABR],
+                "preview_brush" => &[BQK_FORMAT_BRUSH],
+                "preview_brushset" => &[BQK_FORMAT_BRUSHSET],
+                "krita_kpp" => &[BQK_FORMAT_KPP],
+                "krita_myb" => &[BQK_FORMAT_MYB],
+                "krita_bundle" => &[BQK_FORMAT_BUNDLE],
+                // brushkit's krita_gimp target reads every seed as both.
+                "krita_gimp" => &[BQK_FORMAT_GBR, BQK_FORMAT_GIH],
                 _ => panic!("{} has no format mapping in corpus()", directory.display()),
             };
             for file in std::fs::read_dir(directory).unwrap() {
                 let path = file.unwrap().path();
                 if path.is_file() {
-                    files.push((path, format));
+                    files.extend(formats.iter().map(|&format| (path.clone(), format)));
                 }
             }
         }
@@ -340,6 +381,7 @@ mod tests {
         pixels: Option<Vec<u8>>,
         source_width: u32,
         source_height: u32,
+        thumbnail: Option<Vec<u8>>,
     }
 
     fn copy_entries(bytes: &[u8], format: c_uint, count: Option<usize>) -> Option<Vec<Copied>> {
@@ -362,6 +404,10 @@ mod tests {
                             .then(|| std::slice::from_raw_parts(entry.pixels, size).to_vec()),
                         source_width: entry.source_width,
                         source_height: entry.source_height,
+                        thumbnail: (!entry.thumbnail.is_null()).then(|| {
+                            std::slice::from_raw_parts(entry.thumbnail, entry.thumbnail_len)
+                                .to_vec()
+                        }),
                     }
                 })
                 .collect();
@@ -372,7 +418,7 @@ mod tests {
 
     #[test]
     fn empty_input_returns_errors_for_every_format() {
-        for format in [BQK_FORMAT_ABR, BQK_FORMAT_BRUSH, BQK_FORMAT_BRUSHSET] {
+        for format in FORMATS {
             let mut error = ptr::null_mut();
             unsafe {
                 let set = bqk_preview(ptr::null(), 0, format, 160, NO_STOP, &mut error);
@@ -390,6 +436,11 @@ mod tests {
             ("preview_abr/wellformed_v6_patt", BQK_FORMAT_ABR),
             ("preview_brush/root_brush", BQK_FORMAT_BRUSH),
             ("preview_brushset/ordered_set", BQK_FORMAT_BRUSHSET),
+            ("krita_kpp/linked_v5", BQK_FORMAT_KPP),
+            ("krita_myb/deep", BQK_FORMAT_MYB),
+            ("krita_bundle/small_bundle", BQK_FORMAT_BUNDLE),
+            ("krita_gimp/rgba_gbr", BQK_FORMAT_GBR),
+            ("krita_gimp/short_hose", BQK_FORMAT_GIH),
         ] {
             let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("tests/corpus")
@@ -413,10 +464,17 @@ mod tests {
         for (path, format) in corpus() {
             let bytes = std::fs::read(&path).unwrap();
             let full = copy_entries(&bytes, format, None);
-            for entry in full.iter().flatten().filter(|entry| entry.pixels.is_some()) {
+            for entry in full.iter().flatten() {
                 assert!(
-                    entry.width > 0 && entry.height > 0,
+                    entry.pixels.is_none() || entry.width > 0 && entry.height > 0,
                     "{}: {} is available with zero area",
+                    path.display(),
+                    entry.name
+                );
+                assert_ne!(
+                    entry.thumbnail.as_ref().map(Vec::len),
+                    Some(0),
+                    "{}: {} has an empty thumbnail",
                     path.display(),
                     entry.name
                 );
@@ -434,6 +492,24 @@ mod tests {
                 assert_eq!(first, expected, "{} with count {count}", path.display());
             }
         }
+    }
+
+    #[test]
+    fn a_kpp_entry_carries_the_file_as_its_thumbnail_and_other_formats_none() {
+        let mut kpp = 0;
+        for (path, format) in corpus() {
+            let bytes = std::fs::read(&path).unwrap();
+            for entry in copy_entries(&bytes, format, None).into_iter().flatten() {
+                if format == BQK_FORMAT_KPP {
+                    assert_eq!(entry.thumbnail.as_ref(), Some(&bytes), "{}", path.display());
+                    kpp += 1;
+                } else if [BQK_FORMAT_ABR, BQK_FORMAT_BRUSH, BQK_FORMAT_BRUSHSET].contains(&format)
+                {
+                    assert_eq!(entry.thumbnail, None, "{}", path.display());
+                }
+            }
+        }
+        assert!(kpp > 0, "no .kpp seed in the corpus reads");
     }
 
     unsafe fn counts(bytes: &[u8], format: c_uint, stop_after_ms: u32) -> Option<(usize, usize)> {
@@ -482,6 +558,7 @@ mod tests {
                 height: 2,
                 data: vec![0; 3],
             }),
+            thumbnail: None,
         });
         assert_eq!(entry.source_dimensions, SourceDimensions::new(800, 600));
         assert!(entry.tip.is_none());
@@ -522,10 +599,38 @@ mod tests {
             ),
             (computed(""), "This is a computed tip with no stored image."),
             (
+                computed("svg_brush"),
+                "This brush’s SVG tip can’t be previewed.",
+            ),
+            (
+                computed("abr_brush"),
+                "This brush’s Photoshop tip can’t be previewed.",
+            ),
+            (
+                computed("kis_text_brush"),
+                "This brush’s text tip can’t be previewed.",
+            ),
+            (
+                computed("new_brush"),
+                "This brush’s tip type can’t be previewed.",
+            ),
+            (
                 UnavailableReason::MissingTip {
-                    uuid: "0f1e2d3c".to_owned(),
+                    id: "0f1e2d3c".to_owned(),
                 },
                 "This brush’s shape image is missing from the file.",
+            ),
+            (
+                UnavailableReason::MissingTip {
+                    id: "A_Tip.png".to_owned(),
+                },
+                "This brush’s shape image is missing from the file.",
+            ),
+            (
+                UnavailableReason::NoTipShape {
+                    paintop: "deformbrush".to_owned(),
+                },
+                "This brush paints without a tip shape.",
             ),
             (
                 UnavailableReason::TooLarge {
@@ -586,7 +691,7 @@ mod tests {
     #[test]
     fn garbage_returns_owned_errors_for_every_format() {
         let bytes = b"not a brush file";
-        for format in [BQK_FORMAT_ABR, BQK_FORMAT_BRUSH, BQK_FORMAT_BRUSHSET] {
+        for format in FORMATS {
             let mut error = ptr::null_mut();
             unsafe {
                 let set = bqk_preview(

@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import BrushkitFFI
 import os
@@ -5,15 +6,25 @@ import os
 private let logger = Logger(subsystem: "pl.esdesign.brushesquicklook", category: "load")
 private let signposter = OSSignposter(logger: logger)
 
-enum BrushFormat: Sendable {
-    case abr, brush, brushset
+/// The raw value is the file name extension.
+enum BrushFormat: String, CaseIterable, Sendable {
+    case abr, brush, brushset, kpp, myb, bundle, gbr, gih
 
     init(url: URL) throws {
-        switch url.pathExtension.lowercased() {
-        case "abr": self = .abr
-        case "brush": self = .brush
-        case "brushset": self = .brushset
-        default: throw BrushPreviewError.unsupportedExtension(url.pathExtension)
+        guard let format = BrushFormat(rawValue: url.pathExtension.lowercased()) else {
+            throw BrushPreviewError.unsupportedExtension(url.pathExtension)
+        }
+        self = format
+    }
+
+    /// The type the app declares for the extension.
+    var typeIdentifier: String { "pl.esdesign.brushesquicklook.\(rawValue)" }
+
+    /// A Procreate `.brush`, a Krita or MyPaint preset and a GIMP tip or image hose hold one brush. The other formats are sets.
+    var holdsOneBrush: Bool {
+        switch self {
+        case .brush, .kpp, .myb, .gbr, .gih: true
+        case .abr, .brushset, .bundle: false
         }
     }
 
@@ -22,6 +33,11 @@ enum BrushFormat: Sendable {
         case .abr: BQK_FORMAT_ABR
         case .brush: BQK_FORMAT_BRUSH
         case .brushset: BQK_FORMAT_BRUSHSET
+        case .kpp: BQK_FORMAT_KPP
+        case .myb: BQK_FORMAT_MYB
+        case .bundle: BQK_FORMAT_BUNDLE
+        case .gbr: BQK_FORMAT_GBR
+        case .gih: BQK_FORMAT_GIH
         }
     }
 }
@@ -54,7 +70,8 @@ struct BrushSourceDimensions: Sendable, Equatable {
 enum BrushTip: Sendable {
     /// `pixels` holds `width * height` coverage bytes, one per pixel, 255 = full ink.
     case available(width: Int, height: Int, pixels: Data)
-    case unavailable(reason: String)
+    /// `preset` is a Krita preset's own picture, a stroke and never the tip, shown in place of the tip.
+    case unavailable(reason: String, preset: CGImage? = nil)
 }
 
 enum BrushPreviewError: LocalizedError, Sendable {
@@ -183,9 +200,17 @@ extension BrushPreviewSet {
 
         let name = bqk_preview_set_name(set).map { String(cString: $0) }
         let entries = signposter.withIntervalSignpost("tips", id: id) {
-            (0..<bqk_preview_set_count(set)).map { index in
+            var presetBytesLeft = PresetImage.maxBytesPerLoad
+            return (0..<bqk_preview_set_count(set)).map { index in
                 let entry = bqk_preview_set_entry(set, index)
-                return BrushEntry(copying: entry)
+                var preset: CGImage?
+                if entry.pixels == nil, let png = entry.thumbnail, presetBytesLeft > 0, DispatchTime.now() < deadline,
+                   let image = PresetImage.make(png: Data(bytes: png, count: entry.thumbnail_len), maxPixelSize: cell) {
+                    // The first picture that does not fit spends the budget for good, as brushkit does with tips.
+                    presetBytesLeft -= image.bytesPerRow * image.height
+                    preset = presetBytesLeft >= 0 ? image : nil
+                }
+                return BrushEntry(copying: entry, preset: preset)
             }
         }
         return BrushPreviewSet(name: name, entries: entries, notReached: bqk_preview_set_not_reached(set))
@@ -193,7 +218,7 @@ extension BrushPreviewSet {
 }
 
 extension BrushEntry {
-    init(copying entry: bqk_entry) {
+    init(copying entry: bqk_entry, preset: CGImage?) {
         let tip: BrushTip
         if let pixels = entry.pixels {
             let width = Int(entry.width)
@@ -204,7 +229,7 @@ extension BrushEntry {
                 pixels: Data(bytes: pixels, count: width * height)
             )
         } else {
-            tip = .unavailable(reason: entry.unavailable_reason.map { String(cString: $0) } ?? "Preview unavailable")
+            tip = .unavailable(reason: entry.unavailable_reason.map { String(cString: $0) } ?? "Preview unavailable", preset: preset)
         }
 
         self.init(
