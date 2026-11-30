@@ -8,6 +8,8 @@ struct BrushThumbnail {
         case empty(EmptyReason)
         case single(CGImage)
         case grid([CGImage])
+        /// A Krita preset's own picture, for a file with no drawable tip.
+        case preset(CGImage)
     }
 
     enum EmptyReason {
@@ -45,10 +47,15 @@ struct BrushThumbnail {
 
     init(format: BrushFormat, tips: [BrushTip], size: CGSize) {
         let images = Array(tips.lazy.compactMap { BrushTipImage.make(from: $0) }.prefix(Self.tipCount(for: size)))
+        let preset = tips.lazy.compactMap { tip -> CGImage? in
+            if case .unavailable(_, let preset?) = tip { preset } else { nil }
+        }.first
         let layout: Layout = if images.count == Self.maxTips {
             .grid(images)
         } else if let first = images.first {
             .single(first)
+        } else if let preset {
+            .preset(preset)
         } else {
             .empty(.noTips)
         }
@@ -65,7 +72,7 @@ struct BrushThumbnail {
     /// Throws only for an extension that is not a brush format. Load errors become an empty state.
     static func load(_ url: URL, maximumSize: CGSize, scale: CGFloat) throws -> BrushThumbnail {
         let format = try BrushFormat(url: url)
-        let budget = LoadBudget.thumbnail(maximumSize: maximumSize, scale: scale, tips: tipCount(for: maximumSize))
+        let budget = LoadBudget.thumbnail(format, maximumSize: maximumSize, scale: scale, tips: tipCount(for: maximumSize))
         let set: BrushPreviewSet
         do {
             set = try BrushPreviewSet.load(url, budget: budget)
@@ -111,14 +118,18 @@ struct BrushThumbnail {
         context.setFillColor(CGColor(gray: 0.1, alpha: 1))
         context.interpolationQuality = .high
 
-        func fit(_ image: CGImage, in rect: CGRect) {
+        func fitted(_ image: CGImage, in rect: CGRect) -> CGRect {
             let scale = min(
                 rect.width / CGFloat(image.width), rect.height / CGFloat(image.height),
                 BrushTipImage.maxPointsPerSourcePixel * pixelsPerPoint
             )
             let width = CGFloat(image.width) * scale
             let height = CGFloat(image.height) * scale
-            context.draw(image, in: CGRect(x: rect.midX - width / 2, y: rect.midY - height / 2, width: width, height: height))
+            return CGRect(x: rect.midX - width / 2, y: rect.midY - height / 2, width: width, height: height)
+        }
+
+        func fit(_ image: CGImage, in rect: CGRect) {
+            context.draw(image, in: fitted(image, in: rect))
         }
 
         switch layout {
@@ -134,6 +145,13 @@ struct BrushThumbnail {
             ), context: context)
         case let .single(image):
             fit(image, in: content)
+        case let .preset(image):
+            let frame = fitted(image, in: content)
+            context.saveGState()
+            context.addPath(CGPath(roundedRect: frame, cornerWidth: side * 0.03, cornerHeight: side * 0.03, transform: nil))
+            context.clip()
+            context.draw(image, in: frame)
+            context.restoreGState()
         case let .grid(images):
             let gap = side * 0.03
             let width = (content.width - gap) / 2

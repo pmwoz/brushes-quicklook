@@ -32,20 +32,24 @@ struct LoadBudget: Sendable {
 
     static let previewTimeLimit: Duration = .seconds(10)
 
-    /// A single brush fills a 380 pt well, so it is decoded at a size that stays sharp there. A `.brush`
-    /// always holds one brush and is decoded at that size once. A set is decoded again only when it
-    /// turns out to hold one brush.
+    /// A single brush fills a 380 pt well, so it is decoded at a size that stays sharp there. A format
+    /// that holds one brush is decoded at that size once. A set is decoded again only when it turns out
+    /// to hold one brush.
     static func preview(_ format: BrushFormat) -> LoadBudget {
         let singleBrushCell = 768
-        return switch format {
-        case .brush: LoadBudget(cell: singleBrushCell, entries: .all(singleBrushCell: nil), timeLimit: previewTimeLimit)
-        case .abr, .brushset: LoadBudget(cell: 256, entries: .all(singleBrushCell: singleBrushCell), timeLimit: previewTimeLimit)
+        return if format.holdsOneBrush {
+            LoadBudget(cell: singleBrushCell, entries: .all(singleBrushCell: nil), timeLimit: previewTimeLimit)
+        } else {
+            LoadBudget(cell: 256, entries: .all(singleBrushCell: singleBrushCell), timeLimit: previewTimeLimit)
         }
     }
 
-    static func thumbnail(maximumSize: CGSize, scale: CGFloat, tips: Int) -> LoadBudget {
+    /// A set decodes only its first `tips` available tips. A format that holds one brush decodes it whether or
+    /// not it has a tip, so a preset without one can show its own picture.
+    static func thumbnail(_ format: BrushFormat, maximumSize: CGSize, scale: CGFloat, tips: Int) -> LoadBudget {
         let pixels = (max(maximumSize.width, maximumSize.height) * scale).rounded(.up)
-        return LoadBudget(cell: Int(min(pixels, CGFloat(maxCell))), entries: .firstAvailable(tips), timeLimit: .seconds(5))
+        let entries: Entries = format.holdsOneBrush ? .all(singleBrushCell: nil) : .firstAvailable(tips)
+        return LoadBudget(cell: Int(min(pixels, CGFloat(maxCell))), entries: entries, timeLimit: .seconds(5))
     }
 
     private static func clamped(_ cell: Int) -> Int {

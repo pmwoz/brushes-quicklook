@@ -71,6 +71,26 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [pl.esdesign.brushesquicklook.brush]
+          - CFBundleTypeName: Krita Brush Preset
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [pl.esdesign.brushesquicklook.kpp]
+          - CFBundleTypeName: MyPaint Brush Preset
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [pl.esdesign.brushesquicklook.myb]
+          - CFBundleTypeName: Krita Resource Bundle
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [pl.esdesign.brushesquicklook.bundle]
+          - CFBundleTypeName: GIMP Brush Tip
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [pl.esdesign.brushesquicklook.gbr]
+          - CFBundleTypeName: GIMP Image Hose
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [pl.esdesign.brushesquicklook.gih]
         UTImportedTypeDeclarations:
           - UTTypeIdentifier: pl.esdesign.brushesquicklook.abr
             UTTypeDescription: Photoshop Brush Pack
@@ -87,6 +107,33 @@ targets:
             UTTypeConformsTo: [public.data]
             UTTypeTagSpecification:
               public.filename-extension: [brush]
+          - UTTypeIdentifier: pl.esdesign.brushesquicklook.kpp
+            UTTypeDescription: Krita Brush Preset
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [kpp]
+          - UTTypeIdentifier: pl.esdesign.brushesquicklook.myb
+            UTTypeDescription: MyPaint Brush Preset
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [myb]
+          # A Krita bundle is a zip file. macOS also maps .bundle to com.apple.bundle, a directory, so only a
+          # file with this extension conforms to public.data and gets this type.
+          - UTTypeIdentifier: pl.esdesign.brushesquicklook.bundle
+            UTTypeDescription: Krita Resource Bundle
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [bundle]
+          - UTTypeIdentifier: pl.esdesign.brushesquicklook.gbr
+            UTTypeDescription: GIMP Brush Tip
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [gbr]
+          - UTTypeIdentifier: pl.esdesign.brushesquicklook.gih
+            UTTypeDescription: GIMP Image Hose
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [gih]
     entitlements:
       path: App/App.entitlements
       properties:
@@ -120,7 +167,15 @@ targets:
           NSExtensionPointIdentifier: com.apple.quicklook.preview
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).PreviewViewController
           NSExtensionAttributes:
-            QLSupportedContentTypes: [pl.esdesign.brushesquicklook.abr, pl.esdesign.brushesquicklook.brushset, pl.esdesign.brushesquicklook.brush]
+            QLSupportedContentTypes:
+              - pl.esdesign.brushesquicklook.abr
+              - pl.esdesign.brushesquicklook.brushset
+              - pl.esdesign.brushesquicklook.brush
+              - pl.esdesign.brushesquicklook.kpp
+              - pl.esdesign.brushesquicklook.myb
+              - pl.esdesign.brushesquicklook.bundle
+              - pl.esdesign.brushesquicklook.gbr
+              - pl.esdesign.brushesquicklook.gih
             QLSupportsSearchableItems: false
     entitlements:
       path: Preview/Preview.entitlements
@@ -149,7 +204,15 @@ targets:
           NSExtensionPointIdentifier: com.apple.quicklook.thumbnail
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ThumbnailProvider
           NSExtensionAttributes:
-            QLSupportedContentTypes: [pl.esdesign.brushesquicklook.abr, pl.esdesign.brushesquicklook.brushset, pl.esdesign.brushesquicklook.brush]
+            QLSupportedContentTypes:
+              - pl.esdesign.brushesquicklook.abr
+              - pl.esdesign.brushesquicklook.brushset
+              - pl.esdesign.brushesquicklook.brush
+              - pl.esdesign.brushesquicklook.kpp
+              - pl.esdesign.brushesquicklook.myb
+              - pl.esdesign.brushesquicklook.bundle
+              - pl.esdesign.brushesquicklook.gbr
+              - pl.esdesign.brushesquicklook.gih
             QLThumbnailMinimumDimension: 0
     entitlements:
       path: Thumbnail/Thumbnail.entitlements
@@ -178,6 +241,12 @@ targets:
       - path: ffi/tests/corpus/preview_brushset/ordered_set
         buildPhase: resources
       - path: ffi/tests/corpus/preview_abr/zero_area_tip
+        buildPhase: resources
+      - path: ffi/tests/corpus/krita_kpp/no_tip
+        buildPhase: resources
+      - path: ffi/tests/corpus/krita_myb/pen
+        buildPhase: resources
+      - path: ffi/tests/corpus/krita_bundle/small_bundle
         buildPhase: resources
     settings:
       groups: [brushkitFFI]

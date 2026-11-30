@@ -4,9 +4,7 @@ import UniformTypeIdentifiers
 /// Reads nothing itself. The view loads the file from its URL through the preview's load path,
 /// which refuses files above the size ceiling before reading them.
 struct BrushDocument: FileDocument {
-    static let readableContentTypes = ["abr", "brush", "brushset"].map {
-        UTType(importedAs: "pl.esdesign.brushesquicklook.\($0)")
-    }
+    static let readableContentTypes = BrushFormat.allCases.map { UTType(importedAs: $0.typeIdentifier) }
 
     init(configuration: ReadConfiguration) {}
 
