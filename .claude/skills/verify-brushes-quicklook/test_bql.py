@@ -1667,8 +1667,8 @@ class InstallTest(unittest.TestCase):
 TYPE, REASONS = "NSPrivacyAccessedAPIType", "NSPrivacyAccessedAPITypeReasons"
 FILE_TIMESTAMP = {TYPE: "NSPrivacyAccessedAPICategoryFileTimestamp", REASONS: ["C617.1"]}
 USER_DEFAULTS = {TYPE: "NSPrivacyAccessedAPICategoryUserDefaults", REASONS: ["CA92.1"]}
-BRUSH_TYPES = ["pl.esdesign.brushesquicklook.abr", "pl.esdesign.brushesquicklook.brush",
-               "pl.esdesign.brushesquicklook.brushset"]
+BRUSH_TYPES = [f"pl.esdesign.brushesquicklook.{extension}"
+               for extension in ["abr", "brush", "brushset", "bundle", "gbr", "gih", "kpp", "myb"]]
 
 
 def manifest(*entries):
