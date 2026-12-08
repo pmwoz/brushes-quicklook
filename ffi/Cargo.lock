@@ -28,8 +28,8 @@ checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
 
 [[package]]
 name = "brushkit-abr"
-version = "0.15.0"
-source = "git+https://github.com/pmwoz/brushkit?tag=v0.15.0#53a00136fb74a093718d9ea8e0433ad05da05888"
+version = "0.15.4"
+source = "git+https://github.com/pmwoz/brushkit?tag=v0.15.4#662f148ea1b4a990907fd248499b62ee4fd8b155"
 dependencies = [
  "byteorder",
  "flate2",
@@ -45,8 +45,8 @@ dependencies = [
 
 [[package]]
 name = "brushkit-preview"
-version = "0.15.0"
-source = "git+https://github.com/pmwoz/brushkit?tag=v0.15.0#53a00136fb74a093718d9ea8e0433ad05da05888"
+version = "0.15.4"
+source = "git+https://github.com/pmwoz/brushkit?tag=v0.15.4#662f148ea1b4a990907fd248499b62ee4fd8b155"
 dependencies = [
  "base64",
  "brushkit-abr",
@@ -57,6 +57,7 @@ dependencies = [
  "quick-xml",
  "serde",
  "serde_json",
+ "unicode-general-category",
  "zip",
  "zune-core",
  "zune-jpeg",
@@ -417,6 +418,12 @@ name = "typed-path"
 version = "0.12.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8e28f89b80c87b8fb0cf04ab448d5dd0dd0ade2f8891bae878de66a75a28600e"
+
+[[package]]
+name = "unicode-general-category"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0b993bddc193ae5bd0d623b49ec06ac3e9312875fdae725a975c51db1cc1677f"
 
 [[package]]
 name = "unicode-ident"
