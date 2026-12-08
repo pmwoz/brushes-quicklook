@@ -17,7 +17,7 @@ files show a warning glyph.
 - `thumb-strip` replaces the pill with a coloured strip along the bottom edge below 64 pt.
 - `thumb-preset` shows a one-brush Krita file's preset picture, with rounded corners, when it has no drawable tip. A tip always comes first.
 - `thumb-no-tips` shows a brush glyph for a file that parses with no drawable tip, a file above 512 MB, or a file that loads no brush within 5 s.
-- `thumb-unreadable` shows a warning glyph for a damaged file.
+- `thumb-unreadable` shows a warning glyph for a file that cannot be read or parsed.
 
 ## How to get to it (user POV)
 
@@ -30,24 +30,28 @@ Preconditions:
 
 - Baseline preconditions from the index.
 
-- **Single tip, badge.** Run `bql thumb $F/root_brush.brush $F/ordered_set.brushset $F/sampled_tip.abr --size 256`.
+- **Single tip, badge.** Run `bql thumb $F/root_brush.brush $F/ordered_set.brushset $F/sampled_tip.abr --size 256 --size 64`.
   Each PNG shows one dark grey tip and the matching badge. `ordered_set` has two
-  tips, so it still shows one.
+  tips, so it still shows one. At 64 pt the `BRUSHSET` pill switches to a
+  narrower font to keep its 4 pt margins.
 - **Strip.** Run `bql thumb $F/ordered_set.brushset --size 48`. The 48×48 PNG shows
   the tip with an orange strip along the bottom and no text.
 - **No tips.** Run `bql thumb $F/missing_shape.brush $F/wellformed_v6_min.abr $F/bad_shapes.brushset --size 256`.
   Each PNG shows a grey brush glyph above the badge. The 600 MB file from the
   Too large recipe in [error-states.md](./error-states.md) shows the same glyph.
-- **Unreadable.** Run `bql thumb $F/v2_rle_overflow.abr $F/deep_metadata.brushset --size 256`.
+- **Unreadable.** Run `bql thumb $F/v2_rle_overflow.abr $F/deep_metadata.brushset $F/unsupported_version.kpp $F/no_manifest.bundle --size 256`.
   Each PNG shows a grey warning triangle above the badge.
 - **Zero-area tip skipped.** Run `bql thumb $F/zero_area_tip.abr`, which renders
   256 and 48 pt. Both PNGs show the drawable tip, not a glyph. The 48 pt one is
   the check. Below 64 pt the extension asks brushkit for one tip, so a zero-area
   tip in that slot would leave the glyph.
-- **Krita.** Run `bql thumb $F/auto_v2.kpp $F/small_bundle.bundle $F/rgba_gbr.gbr $F/short_hose.gih $F/pen.myb --size 256`.
-  The first four PNGs show the purple badge and a tip: a soft dot for
-  `auto_v2`, a pixel or two for the other seeds. `pen.myb` shows the brush glyph
-  above `MYB`, because a `.myb` read on its own has no picture.
+- **Krita.** Run `bql thumb $F/auto_v2.kpp $F/small_bundle.bundle $F/gray_gbr.gbr $F/short_hose.gih $F/pen.myb --size 256`.
+  The first four PNGs show the purple badge. `auto_v2` shows a soft dot, and
+  `small_bundle` and `gray_gbr` show a pixel or two. `short_hose` shows only
+  the badge: its tips have the grey values 1 and 2 of 255, too faint to see.
+  The same holds for `rgba_gbr`, whose one pixel has alpha 4. No `.gih`
+  fixture has a visible tip. `pen.myb` shows the brush glyph above `MYB`,
+  because a `.myb` read on its own has no picture.
 - **Preset picture.** Run `bql thumb $F/no_tip.kpp $F/linked_v5.kpp --size 256`.
   Each seed's picture is one pixel, so each PNG shows a dot above the `KPP`
   badge, not a glyph. A real `.kpp` whose tip is missing shows Krita's picture

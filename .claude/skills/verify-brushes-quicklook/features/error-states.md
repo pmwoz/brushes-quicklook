@@ -1,15 +1,16 @@
 # Error states
 
-A brush that cannot be drawn gets a dashed "No preview" cell that says why.
-It is never skipped silently. A file that cannot be read at all shows "This
-file can’t be previewed" with a plain message, and damaged files add a Details
+A brush that cannot be drawn gets a dashed "No preview" cell that says why,
+unless it is a Krita preset with its own picture. It is never skipped
+silently. A file that cannot be read at all shows "This file can’t be
+previewed" with a plain message, and damaged files add a Details
 disclosure. Files above 512 MB are refused before parsing. A hostile file
-never crashes either extension.
+never crashes the extensions or the app.
 
 ## Sub-features
 
 - `error-cell` shows a dashed cell with a brush glyph, "No preview" and the reason, and the brush still counts.
-- `error-counts` shows `M without preview` below the count in the multi-brush header, or `all without preview` when no brush has a preview. A named set shows `N brushes · M without preview` below its name.
+- `error-counts` shows `M without preview` below the count in the multi-brush header, or `all without preview` when no brush has a preview. A set whose name differs from the file name shows `N brushes · M without preview` below its name.
 - `error-damaged` shows the warning view with "The file looks damaged or incomplete." and a Details disclosure holding the parser's message.
 - `error-partial` shows the brushes loaded when the 10 s limit stops a load, plus `N more brushes were not loaded. Previews stop loading after 10 seconds.` (`1 more brush was` for one). The header counts those brushes as without preview.
 - `error-too-large` shows "This file is 600 MB. Files above 512 MB are not previewed." with no Details, and the thumbnail shows a brush glyph.
@@ -43,16 +44,18 @@ Preconditions:
 - **Too large.** Create a sparse file with `mkfile -n 600m build.noindex/verify/fixtures/too_large.abr`,
   which uses almost no disk. Run `bql thumb build.noindex/verify/fixtures/too_large.abr --size 256`
   and `bql preview build.noindex/verify/fixtures/too_large.abr`. The thumbnail
-  shows the brush glyph and the preview shows the 600 MB message. `bql cleanup`
+  shows the brush glyph and the preview shows the 600 MB message. `bql logs`
+  then lists `Glyph notLoaded: This file is 600 MB. Files above 512 MB are not
+  previewed.`, which tells this glyph from the no-tips one. `bql cleanup`
   deletes the file with the rest of the fixtures, so run `bql fixtures` again
   before the next recipe.
 - **No crash.** Run `bql hostile`. It thumbnails and previews each file and
   opens it in a new `BrushesQuickLook` instance, which it captures once the
   load ends. Exit 0 with `crashed: 0`,
-  `unexercised: []` and `retried` at most `retry_limit` across the whole corpus. With `BQL_REAL_FILES` set, the sweep includes those files too.
+  `unexercised: []` and `retried` at most `retry_limit` across the whole corpus. With `BQL_REAL_FILES` set, `bql hostile` without arguments includes those files too.
 - **Proof.** The PNGs and the `result.json` of the `hostile` run. The run is
   proven to fail: a `SIGSEGV` sent to its own extension process gave exit 1
-  and one report with `likely_file`. During `bql hostile small_tip.abr ordered_set.brushset`,
+  and one report with `likely_file`. During `bql hostile $F/small_tip.abr $F/ordered_set.brushset`,
   a `SIGSEGV` sent to the second app instance gave exit 1, one
   `BrushesQuickLook` report with `likely_file` `ordered_set.brushset`, and the
   row problem "the app exited while it showed the file". The cap alone is proven to fail a run.
