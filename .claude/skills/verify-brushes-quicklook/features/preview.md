@@ -3,8 +3,9 @@
 Pressing space on a brush file in Finder opens a panel that lists every brush
 in the file in file order. A file with one fully loaded brush shows one large
 tip beside the format chip, its name and its size. Every other file, including
-one with no brushes, shows a header with the format chip, a title and a line
-below it, then a grid of tip cells with the brush name and source size.
+one with no brushes, shows a header with the format chip, a title and
+sometimes a line below it, then a grid of tip cells with the brush name and
+source size.
 
 ## Sub-features
 
@@ -15,7 +16,7 @@ below it, then a grid of tip cells with the brush name and source size.
 - `preview-preset-picture` shows a Krita preset's own picture in the well, captioned `Preset thumbnail`, when the preset has no drawable tip. Such a cell does not count as without preview. Hovering the well shows why there is no tip.
 - `preview-single` shows one large tip with the format chip, the name and the size for a one-brush file. The tip well is at most 380 pt and shrinks with the panel, and the tip and the text are centred as one group.
 - `preview-set-line` adds `Set: <name>` below the size when a one-brush set has a name that differs from the brush name.
-- `preview-size` shows `W × H px` when the source size is known and `Size unknown` otherwise.
+- `preview-size` shows `W × H px` when the source size is known and `Size unknown` otherwise. A preset picture shows `Preset thumbnail` instead.
 - `preview-small-tip` keeps small tips crisp by never scaling past 2 pt per source pixel.
 - `preview-order` keeps brushes in file order, not sorted by name.
 
@@ -46,8 +47,9 @@ Preconditions:
   `Preset thumbnail`.
 - **Krita preset.** Run `bql preview $F/no_tip.kpp $F/auto_v2.kpp $F/short_hose.gih`.
   Each shows the single-brush layout. `no_tip` is the preset `Deform`, with its
-  one-pixel picture in the well and `Preset thumbnail` beside it. `auto_v2` and
-  `short_hose` show a tip and its size.
+  one-pixel picture in the well and `Preset thumbnail` beside it. `auto_v2`
+  shows a soft round tip and `20 × 20 px`. `short_hose` shows `Hose` and
+  `1 × 2 px`, but its tip is too faint to see.
 - **Small tip.** Run `bql preview $F/small_tip.abr`. The `4 × 4 px` tip stays a
   small square in the large well. It is not stretched to fill it.
 - **Finder path.** Run `bql finder $F/ordered_set.brushset`. The PNG is Finder's

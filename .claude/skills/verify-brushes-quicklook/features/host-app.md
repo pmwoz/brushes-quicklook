@@ -33,7 +33,13 @@ Preconditions:
 - `A=/Applications/BrushesQuickLook.app` is set in the shell.
 - File > Open and the button clicks use System Events, and `bql app` reads the app
   through Accessibility. Both need Accessibility for the terminal. The System
-  Events calls also need Automation for System Events.
+  Events calls also need Automation for System Events. The window list and the
+  `screencapture -l` captures need Screen Recording, or the windows have no
+  names.
+- One BrushesQuickLook instance runs. The recipes address
+  `process "BrushesQuickLook"`, `open -a` and `pgrep -x BrushesQuickLook`,
+  which pick an instance at random or return several pids when an interrupted
+  `bql app` or `bql hostile` left one behind.
 
 - **Install and open.** Run `bql install`. The JSON lists the steps
   `build, check-build, unregister N stale paths, quit, replace, register, verify` and
@@ -71,11 +77,14 @@ Preconditions:
   windows. The setup window opened beside them only on macOS 14 (#115), so
   also run it with `vm run --image sonoma`.
 - **File > Open.** Run
-  `osascript -e 'tell application "System Events" to tell process "BrushesQuickLook"' -e 'set frontmost to true' -e 'click menu item "Open…" of menu 1 of menu bar item "File" of menu bar 1' -e 'end tell'`,
-  then type the path in the panel with Command-Shift-G and press Return twice.
+  `osascript -e 'tell application "System Events" to tell process "BrushesQuickLook"' -e 'set frontmost to true' -e 'click menu item "Open…" of menu 1 of menu bar item "File" of menu bar 1' -e 'end tell'`.
+  Then type an absolute path into the panel, waiting 2 s before each command:
+  `osascript -e 'tell application "System Events" to keystroke "g" using {command down, shift down}'`,
+  `osascript -e 'tell application "System Events" to keystroke "'"$PWD/$F"'/small_tip.abr"'`,
+  and `osascript -e 'tell application "System Events" to key code 36'` twice.
   A window named after the file opens. `click button 2 of group 1 of window "Brushes Quick Look"`
-  ("Open Brush File…") opens the same panel. In a macOS 14 VM, wait 2 s
-  between the panel keystrokes. With 1 s the panel stayed open.
+  ("Open Brush File…") opens the same panel. With 1 s between the keystrokes
+  the panel stayed open in a macOS 14 VM.
 - **File menu.** Run `bql app --case menu`. It passes when the File menu reads
   `Open…, Open Recent >, -, Close, Close All, -, Share >` right after launch,
   with `ordered_set.brushset` open and after that window closes. The rest is
