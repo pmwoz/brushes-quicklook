@@ -37,6 +37,7 @@ if [ -n "$dry_run" ]; then
     printf 'brushkit %s -> %s\n' "$current" "$tag"
     printf 'edit ffi/Cargo.toml tag\n'
     printf 'cargo update -p brushkit-preview (ffi/Cargo.lock)\n'
+    printf 'regenerate ThirdPartyLicenses.txt\n'
     printf 'replace ffi/tests/corpus with upstream fuzz/corpus/preview_* and krita_*\n'
     printf 'run scripts/check-corpus.sh\n'
     printf 'run cargo test\n'
@@ -48,6 +49,7 @@ sed "/^brushkit-preview = /s/tag = \"[^\"]*\"/tag = \"$tag\"/" ffi/Cargo.toml > 
 mv ffi/Cargo.toml.tmp ffi/Cargo.toml
 
 cargo update --manifest-path ffi/Cargo.toml -p brushkit-preview
+/usr/bin/python3 scripts/third-party-licenses.py
 
 metadata=$(cargo metadata --manifest-path ffi/Cargo.toml --format-version 1)
 manifest=$(printf '%s\n' "$metadata" \

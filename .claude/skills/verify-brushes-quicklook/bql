@@ -783,6 +783,7 @@ MANIFEST_FIX = f"Edit {MANIFEST} at the repository root. project.yml copies it i
 INFO_FIX = "Set it in the BrushesQuickLook target's info properties in project.yml."
 TYPES_FIX = "List every brush type in the target's info properties in project.yml."
 ICON_FIX = "Keep the AppIcon set in App/Assets.xcassets. Xcode compiles it into AppIcon.icns and CFBundleIconName."
+LICENSES_FIX = "Add ThirdPartyLicenses.txt to the BrushesQuickLook target's sources in project.yml with buildPhase: resources."
 APP_INFO = {
     "CFBundleIconName": ("AppIcon", ICON_FIX),
     "LSApplicationCategoryType": ("public.app-category.graphics-design", INFO_FIX),
@@ -878,6 +879,8 @@ def bundle_problems(kind, bundle):
                 problems.append((f"Info.plist {key}", f"is {info.get(key)!r}, expected {expected!r}", fix))
         if not (bundle / "Contents/Resources/AppIcon.icns").is_file():
             problems.append(("Contents/Resources/AppIcon.icns", "is missing", ICON_FIX))
+        if not (bundle / "Contents/Resources/ThirdPartyLicenses.txt").is_file():
+            problems.append(("Contents/Resources/ThirdPartyLicenses.txt", "is missing", LICENSES_FIX))
     else:
         types_key, expected_types = "NSExtension.NSExtensionAttributes.QLSupportedContentTypes", "an array of strings"
         listed = info.get("NSExtension", {}).get("NSExtensionAttributes", {}).get("QLSupportedContentTypes")

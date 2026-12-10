@@ -43,6 +43,8 @@ targets:
       - Shared
       - path: PrivacyInfo.xcprivacy
         buildPhase: resources
+      - path: ThirdPartyLicenses.txt
+        buildPhase: resources
     settings:
       groups: [brushkitFFI]
       base:

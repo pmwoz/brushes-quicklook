@@ -174,3 +174,9 @@ they are under System Settings > Privacy & Security > Extensions > Quick Look.
 ## License
 
 MIT. See `LICENSE`.
+
+The app links Rust crates under their own licenses. `ThirdPartyLicenses.txt`
+holds their license texts and ships in the app's `Contents/Resources`.
+`scripts/bump-brushkit.sh` regenerates it. Any other change to `ffi/Cargo.lock`
+needs a rerun of `scripts/third-party-licenses.py`, and CI fails until the file
+matches.
