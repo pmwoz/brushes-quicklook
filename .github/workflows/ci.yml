@@ -33,6 +33,8 @@ jobs:
         run: cargo test --manifest-path ffi/Cargo.toml
       - name: Check fuzz corpus
         run: scripts/check-corpus.sh
+      - name: Check third-party licenses
+        run: /usr/bin/python3 scripts/third-party-licenses.py --check
       - name: Generate Xcode project
         run: xcodegen generate
       - name: Build Debug

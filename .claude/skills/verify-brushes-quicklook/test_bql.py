@@ -1771,6 +1771,7 @@ class CheckBuildTest(unittest.TestCase):
             (bundle / "Contents/MacOS" / bundle.stem).write_bytes(b"")
             (bundle / "Contents/Info.plist").write_bytes(plistlib.dumps(infos[kind]))
         (app / "Contents/Resources/AppIcon.icns").write_bytes(b"")
+        (app / "Contents/Resources/ThirdPartyLicenses.txt").write_bytes(b"")
         write_manifests(app, manifest(FILE_TIMESTAMP, USER_DEFAULTS))
         tool_output = {kind: {"archs": "x86_64 arm64", "flags": "0x10002(adhoc,runtime)",
                               "entitlements": entitlements(True), "symbols": ["_fstat"], "selectors": ["dealloc"],
@@ -1847,6 +1848,8 @@ class CheckBuildTest(unittest.TestCase):
              ["BrushesQuickLook.app Info.plist CFBundleIconName"], "App/Assets.xcassets"),
             ("no icon file", lambda app, tool_output: (app / "Contents/Resources/AppIcon.icns").unlink(),
              ["BrushesQuickLook.app Contents/Resources/AppIcon.icns"], "App/Assets.xcassets"),
+            ("no license file", lambda app, tool_output: (app / "Contents/Resources/ThirdPartyLicenses.txt").unlink(),
+             ["BrushesQuickLook.app Contents/Resources/ThirdPartyLicenses.txt"], "project.yml"),
             ("another category",
              lambda app, tool_output: set_info(app, LSApplicationCategoryType="public.app-category.games"),
              ["BrushesQuickLook.app Info.plist LSApplicationCategoryType"], "project.yml"),
