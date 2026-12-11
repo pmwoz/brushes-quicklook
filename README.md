@@ -139,7 +139,7 @@ xcodebuild -project BrushesQuickLook.xcodeproj -scheme BrushesPreviewTests -deri
 
 ## Installing a release
 
-There is no release yet. Issue #6 tracks the signed and notarized DMG. Until
+There is no release yet. `docs/release.md` lists the steps to publish one. Until
 then, build and install from source with `bql install`, described under
 Building. If Finder still shows generic icons, enable the extensions under
 System Settings > General > Login Items & Extensions > Quick Look. On macOS 14
