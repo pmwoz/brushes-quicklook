@@ -1,8 +1,5 @@
 #!/bin/sh
-# Builds both release artifacts from one archive. docs/release.md lists every step around it.
-#   archive              archive Release from a clean tree
-#   appstore [--local]   export for App Store Connect and upload, or with --local only write the .pkg
-#   dmg                  export with Developer ID, then build, sign, notarize and staple the DMG
+# Builds the App Store package and the notarized DMG from one archive. docs/release.md lists every step around it.
 set -eu
 
 cd -- "$(dirname "$0")/.."
@@ -27,12 +24,13 @@ archive)
     xcodegen generate
     rm -rf "$archive"
     xcodebuild -project BrushesQuickLook.xcodeproj -scheme BrushesQuickLook -configuration Release \
-        -archivePath "$archive" -allowProvisioningUpdates -quiet \
+        -destination generic/platform=macOS -archivePath "$archive" -allowProvisioningUpdates -quiet \
         CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development" DEVELOPMENT_TEAM=$team \
         CURRENT_PROJECT_VERSION="$(git rev-list --count HEAD)" archive
     "$bql" check-build "$archive/Products/Applications/BrushesQuickLook.app"
     ;;
 appstore)
+    case "${2-}" in "" | --local) ;; *) fail "unknown option ${2}. Use --local to export without uploading." ;; esac
     need_archive
     # The local export is what gets checked. An upload exports the same archive again with destination upload.
     rm -rf "$out/appstore"
@@ -42,14 +40,14 @@ appstore)
         -exportOptionsPlist "$out/appstore/ExportOptions.plist" -allowProvisioningUpdates
     pkgutil --check-signature "$out/appstore/BrushesQuickLook.pkg"
     pkgutil --expand-full "$out/appstore/BrushesQuickLook.pkg" "$out/appstore/expanded"
-    "$bql" check-build "$out/appstore/expanded/Payload/BrushesQuickLook.app"
+    "$bql" check-build "$out"/appstore/expanded/*.pkg/Payload/BrushesQuickLook.app
     [ "${2-}" = --local ] && exit 0
     xcodebuild -exportArchive -archivePath "$archive" -exportPath "$out/appstore/upload" \
         -exportOptionsPlist scripts/ExportOptions-AppStore.plist -allowProvisioningUpdates
     ;;
 dmg)
     need_archive
-    rm -rf "$out/developer-id" "$out/dmg"
+    rm -rf "$out/developer-id" "$out/dmg" "$out"/*.dmg
     xcodebuild -exportArchive -archivePath "$archive" -exportPath "$out/developer-id" \
         -exportOptionsPlist scripts/ExportOptions.plist
     app=$out/developer-id/BrushesQuickLook.app
@@ -59,11 +57,11 @@ dmg)
     mkdir -p "$out/dmg"
     ditto "$app" "$out/dmg/BrushesQuickLook.app"
     ln -s /Applications "$out/dmg/Applications"
-    hdiutil create -volname "Brushes Quick Look" -srcfolder "$out/dmg" -format UDZO -ov "$dmg"
+    diskutil image create from --format UDZO --volumeName "Brushes Quick Look" "$out/dmg" "$dmg"
     codesign --sign "Developer ID Application: Pawel Wozniak ($team)" --timestamp "$dmg"
     echo "Submitting $dmg for notarization with keychain profile $notary_profile. This waits for the result."
     xcrun notarytool submit "$dmg" --keychain-profile "$notary_profile" --wait --output-format json >"$out/notary.json" ||
-        fail "notarytool submit failed: $(cat "$out/notary.json"). docs/release.md shows how to create the keychain profile."
+        fail "notarytool submit failed with the error above. docs/release.md shows how to create the keychain profile."
     status=$(plutil -extract status raw "$out/notary.json")
     [ "$status" = Accepted ] ||
         fail "notarization ended with status $status. Run: xcrun notarytool log $(plutil -extract id raw "$out/notary.json") --keychain-profile $notary_profile"
