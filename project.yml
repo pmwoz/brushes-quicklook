@@ -163,6 +163,7 @@ targets:
     info:
       path: Preview/Info.plist
       properties:
+        CFBundleDisplayName: Brushes Quick Look Preview
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
@@ -200,6 +201,7 @@ targets:
     info:
       path: Thumbnail/Info.plist
       properties:
+        CFBundleDisplayName: Brushes Quick Look Thumbnail
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
