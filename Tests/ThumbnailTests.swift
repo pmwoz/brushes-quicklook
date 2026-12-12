@@ -75,6 +75,14 @@ final class ThumbnailTests: XCTestCase {
         }
     }
 
+    func testLoadKritaPresetWithAnEmptyTipShowsItsPicture() throws {
+        let kpp = try copyFixture("zero_diameter_marker", extension: "kpp")
+        defer { try? FileManager.default.removeItem(at: kpp) }
+        guard case .preset = try BrushThumbnail.load(kpp, maximumSize: size, scale: 2).layout else {
+            return XCTFail("Expected the preset's picture")
+        }
+    }
+
     func testPresetPictureDrawsInItsOwnColoursOnTheCard() throws {
         let thumbnail = BrushThumbnail(format: .kpp, tips: [.unavailable(reason: "No tip shape", preset: try picture(red: 255))], size: size)
         let context = try draw(thumbnail, pixels: 128)

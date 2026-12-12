@@ -1772,6 +1772,7 @@ class CheckBuildTest(unittest.TestCase):
             (bundle / "Contents/Info.plist").write_bytes(plistlib.dumps(infos[kind]))
         (app / "Contents/Resources/AppIcon.icns").write_bytes(b"")
         (app / "Contents/Resources/ThirdPartyLicenses.txt").write_bytes(b"")
+        (app / "Contents/Resources/COPYRIGHT-library.html").write_bytes(b"")
         write_manifests(app, manifest(FILE_TIMESTAMP, USER_DEFAULTS))
         tool_output = {kind: {"archs": "x86_64 arm64", "flags": "0x10002(adhoc,runtime)",
                               "entitlements": entitlements(True), "symbols": ["_fstat"], "selectors": ["dealloc"],
@@ -1850,6 +1851,9 @@ class CheckBuildTest(unittest.TestCase):
              ["BrushesQuickLook.app Contents/Resources/AppIcon.icns"], "App/Assets.xcassets"),
             ("no license file", lambda app, tool_output: (app / "Contents/Resources/ThirdPartyLicenses.txt").unlink(),
              ["BrushesQuickLook.app Contents/Resources/ThirdPartyLicenses.txt"], "project.yml"),
+            ("no Rust standard library license file",
+             lambda app, tool_output: (app / "Contents/Resources/COPYRIGHT-library.html").unlink(),
+             ["BrushesQuickLook.app Contents/Resources/COPYRIGHT-library.html"], "ffi/build.sh"),
             ("another category",
              lambda app, tool_output: set_info(app, LSApplicationCategoryType="public.app-category.games"),
              ["BrushesQuickLook.app Info.plist LSApplicationCategoryType"], "project.yml"),

@@ -32,3 +32,4 @@ done
 mkdir -p ffi/target/universal
 lipo -create "$@" -output ffi/target/universal/libbrushkit_ffi.a
 lipo -info ffi/target/universal/libbrushkit_ffi.a
+cp "$(rustc --print sysroot)/share/doc/rust/COPYRIGHT-library.html" ffi/target/universal/
