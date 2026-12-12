@@ -32,6 +32,8 @@ aggregateTargets:
     buildScripts:
       - name: Build Brushkit FFI
         script: '"$SRCROOT/ffi/build.sh"'
+        outputFiles:
+          - $(SRCROOT)/ffi/target/universal/COPYRIGHT-library.html
         basedOnDependencyAnalysis: false
 targets:
   BrushesQuickLook:
@@ -45,6 +47,9 @@ targets:
         buildPhase: resources
       - path: ThirdPartyLicenses.txt
         buildPhase: resources
+      - path: ffi/target/universal/COPYRIGHT-library.html
+        buildPhase: resources
+        optional: true
     settings:
       groups: [brushkitFFI]
       base:

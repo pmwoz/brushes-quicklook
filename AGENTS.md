@@ -37,7 +37,7 @@ A pull request that adds, moves or removes an enforcer updates its row.
 | Hardened runtime and App Sandbox on every target. The Release bundle and its privacy manifests are valid. | `bql check-build` in "Check Release app", tested by `CheckBuildTest` and `PrivacyManifestTest`. |
 | The extensions never crash on a hostile file. | `bql hostile` in "Hostile sweep". |
 | A parse error becomes a visible error state in the preview and a warning glyph in the thumbnail. | `PreviewTests` and `ThumbnailTests` in "Test preview". |
-| The app ships the license texts of the Rust crates it links, current with `ffi/Cargo.lock`. | `scripts/third-party-licenses.py --check` in "Check third-party licenses". `bql check-build` in "Check Release app" checks the bundle holds the file, tested by `CheckBuildTest`. |
+| The app ships the license texts of the Rust crates it links, current with `ffi/Cargo.lock`, and the Rust standard library's `COPYRIGHT-library.html` from the pinned toolchain. | `scripts/third-party-licenses.py --check` in "Check third-party licenses". `bql check-build` in "Check Release app" checks the bundle holds both files, tested by `CheckBuildTest`. |
 | The app is a viewer. No conversion, editing or stroke simulation. | Judgment. |
 | The File menu holds only Open…, Open Recent, Close, Close All and Share. | `FileMenuTests` in "Test preview". The `menu` case of `bql app` in "Check host app". |
 | The host app shows the right windows on launch, on macOS 26 and on macOS 14. | `bql app` in "Check host app" on macOS 26. Judgment on macOS 14. A change to `App/` or `project.yml` runs `vm run --image sonoma app` before review, because GitHub retires its hosted macOS 14 runners on 2026-11-02. |
