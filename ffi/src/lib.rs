@@ -79,6 +79,7 @@ fn reason_text(reason: UnavailableReason) -> String {
             "This file has too many brushes to preview them all.".to_owned()
         }
         UnavailableReason::NoTipShape { .. } => "This brush paints without a tip shape.".to_owned(),
+        UnavailableReason::NoInk => "This brush’s tip is empty.".to_owned(),
     }
 }
 
@@ -647,6 +648,7 @@ mod tests {
                 UnavailableReason::Corrupt("tip has zero area".to_owned()),
                 "This brush’s shape image is damaged.",
             ),
+            (UnavailableReason::NoInk, "This brush’s tip is empty."),
         ] {
             assert_eq!(reason_text(reason), expected);
         }

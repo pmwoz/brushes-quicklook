@@ -252,6 +252,8 @@ targets:
         buildPhase: resources
       - path: ffi/tests/corpus/krita_bundle/small_bundle
         buildPhase: resources
+      - path: ffi/tests/fixtures/zero_diameter_marker
+        buildPhase: resources
     settings:
       groups: [brushkitFFI]
       base:

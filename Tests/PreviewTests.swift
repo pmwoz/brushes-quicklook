@@ -90,6 +90,23 @@ final class PreviewTests: XCTestCase {
     }
 
     @MainActor
+    func testKritaPresetWithAnEmptyTipShowsItsOwnPicture() throws {
+        let file = try copyFixture("zero_diameter_marker", extension: "kpp")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let set = try BrushPreviewSet.load(file, budget: .preview(.kpp))
+        let entry = try XCTUnwrap(set.entries.first)
+        guard case let .unavailable(reason, preset?) = entry.tip else { return XCTFail("Expected the preset's picture, got \(entry.tip)") }
+        XCTAssertEqual(reason, "This brush’s tip is empty.")
+        XCTAssertFalse(preset.isMask)
+
+        let grid = PreviewGrid(fileName: file.lastPathComponent, format: .kpp, set: set)
+        let cell = try XCTUnwrap(grid.cells.first)
+        XCTAssertNil(cell.image)
+        XCTAssertNotNil(cell.presetImage)
+        XCTAssertEqual(cell.dimensionsText, "Preset thumbnail")
+    }
+
+    @MainActor
     func testBundleListsItsPresetsWithTipsAndAMyPaintPicture() throws {
         let file = try copyFixture("small_bundle", extension: "bundle")
         defer { try? FileManager.default.removeItem(at: file) }
