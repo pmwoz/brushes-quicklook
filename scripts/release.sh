@@ -18,6 +18,15 @@ need_archive() {
     [ -d "$archive" ] || fail "no archive at $archive. Run scripts/release.sh archive first."
 }
 
+notarize() {
+    echo "Submitting $1 for notarization with keychain profile $notary_profile. This waits for the result."
+    xcrun notarytool submit "$1" --keychain-profile "$notary_profile" --wait --output-format json >"$out/notary.json" ||
+        fail "notarytool submit failed with the error above. docs/release.md shows how to create the keychain profile."
+    status=$(plutil -extract status raw "$out/notary.json")
+    [ "$status" = Accepted ] ||
+        fail "notarization ended with status $status. Run: xcrun notarytool log $(plutil -extract id raw "$out/notary.json") --keychain-profile $notary_profile"
+}
+
 case "${1-}" in
 archive)
     [ -z "$(git status --porcelain)" ] || fail "the tree has uncommitted changes. Commit them so the archive matches a commit."
@@ -52,6 +61,11 @@ dmg)
         -exportOptionsPlist scripts/ExportOptions.plist
     app=$out/developer-id/BrushesQuickLook.app
     "$bql" check-build "$app"
+    # The app gets its own ticket, so a copy taken out of the DMG still passes Gatekeeper offline.
+    ditto -c -k --keepParent "$app" "$out/developer-id/BrushesQuickLook.zip"
+    notarize "$out/developer-id/BrushesQuickLook.zip"
+    xcrun stapler staple "$app"
+    syspolicy_check distribution "$app"
     version=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
     dmg=$out/BrushesQuickLook-$version.dmg
     mkdir -p "$out/dmg"
@@ -59,12 +73,7 @@ dmg)
     ln -s /Applications "$out/dmg/Applications"
     diskutil image create from --format UDZO --volumeName "Brushes Quick Look" "$out/dmg" "$dmg"
     codesign --sign "Developer ID Application: Pawel Wozniak ($team)" --timestamp "$dmg"
-    echo "Submitting $dmg for notarization with keychain profile $notary_profile. This waits for the result."
-    xcrun notarytool submit "$dmg" --keychain-profile "$notary_profile" --wait --output-format json >"$out/notary.json" ||
-        fail "notarytool submit failed with the error above. docs/release.md shows how to create the keychain profile."
-    status=$(plutil -extract status raw "$out/notary.json")
-    [ "$status" = Accepted ] ||
-        fail "notarization ended with status $status. Run: xcrun notarytool log $(plutil -extract id raw "$out/notary.json") --keychain-profile $notary_profile"
+    notarize "$dmg"
     xcrun stapler staple "$dmg"
     spctl -a -t open --context context:primary-signature -v "$dmg"
     xcrun stapler validate "$dmg"

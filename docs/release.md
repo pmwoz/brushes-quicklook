@@ -62,9 +62,11 @@ commit count of `HEAD`, so every upload needs a new commit.
     In Finder icon view each file shows brush tips. Space bar shows the brush
     grid. File > Open in the app shows the same grid. Log out and delete the
     test user afterwards.
-13. Run `scripts/release.sh dmg`. It exports the app with Developer ID, builds
-    `build.noindex/release/BrushesQuickLook-<version>.dmg`, signs it,
-    notarizes it, staples the ticket and checks the result with `spctl` and
+13. Run `scripts/release.sh dmg`. It exports the app with Developer ID,
+    notarizes it, staples its ticket and checks it with `syspolicy_check
+    distribution`. Then it builds
+    `build.noindex/release/BrushesQuickLook-<version>.dmg` from that app, signs
+    it, notarizes it, staples the ticket and checks the result with `spctl` and
     `stapler validate`. The last line names the finished DMG.
 14. Open the DMG on the test user from step 11, drag the app to Applications
     and repeat step 12. Gatekeeper must open the app without a warning.
